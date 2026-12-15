@@ -38,3 +38,80 @@ const DEFAULT_LEVEL = {
 };
 
 let activeLevel = DEFAULT_LEVEL;
+
+function isValidPosition(position) {
+    return position &&
+        Number.isFinite(position.x) &&
+        Number.isFinite(position.y);
+}
+
+function isValidRectangle(rectangle) {
+    return isValidPosition(rectangle) &&
+        Number.isFinite(rectangle.w) &&
+        Number.isFinite(rectangle.h) &&
+        rectangle.w > 0 &&
+        rectangle.h > 0;
+}
+
+function isValidLevel(level) {
+    if (!level) {
+        return false;
+    }
+
+    if (
+        !Number.isFinite(level.width) ||
+        level.width <= 0 ||
+        !Number.isFinite(level.finish_x) ||
+        level.finish_x < 0 ||
+        level.finish_x > level.width
+    ) {
+        return false;
+    }
+
+    if (!isValidPosition(level.spawn)) {
+        return false;
+    }
+
+    if (
+        !Array.isArray(level.platforms) ||
+        level.platforms.length === 0 ||
+        !Array.isArray(level.bananas) ||
+        !Array.isArray(level.hazards)
+    ) {
+        return false;
+    }
+
+    for (const platform of level.platforms) {
+        if (!isValidRectangle(platform)) {
+            return false;
+        }
+    }
+
+    for (const banana of level.bananas) {
+        if (!isValidPosition(banana)) {
+            return false;
+        }
+    }
+
+    for (const hazard of level.hazards) {
+        if (!isValidRectangle(hazard)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function loadLevel(level) {
+    if (!isValidLevel(level)) {
+        return false;
+    }
+
+    activeLevel = level;
+
+    game.scene.scenes[0].scene.restart({
+        autoStart: false
+    });
+
+    return true;
+}
