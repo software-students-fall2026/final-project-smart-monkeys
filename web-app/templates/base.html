@@ -18,7 +18,14 @@
                 <a href="/play">Play</a>
                 <a href="/dashboard">Dashboard</a>
                 <a href="/leaderboard">Leaderboard</a>
-                <a href="/login" class="nav-button">Log in</a>
+                {% if session.get('user_id') %}
+                <form method="post" action="{{ url_for('auth.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit">Log out</button>
+                </form>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="nav-button">Log in</a>
+                {% endif %}
             </div>
         </nav>
     </header>

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} | Monkey Mayhem{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <div class="auth-icon">{{ icon }}</div>
+        <h1>{{ heading }}</h1>
+        <p class="auth-subtitle">{{ subtitle }}</p>
+        {% for message in get_flashed_messages() %}
+            <p role="status">{{ message }}</p>
+        {% endfor %}
+        {% if error %}
+            <div class="auth-error" role="alert">{{ error }}</div>
+        {% endif %}
+        <form method="post" action="{{ url_for(request.endpoint) }}" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% block fields %}{% endblock %}
+            <button type="submit" class="auth-button">{{ action }}</button>
+        </form>
+        <p class="auth-switch">{% block switch %}{% endblock %}</p>
+    </div>
+</section>
+{% endblock %}
