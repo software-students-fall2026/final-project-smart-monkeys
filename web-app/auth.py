@@ -7,11 +7,14 @@ import secrets
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from player_stats import player_history, player_stats
 from data.errors import DataStoreError, DuplicateUserError
 from data.users import create_user, get_auth_user_by_email, get_auth_user_by_username
 from mongo import get_db
 
 auth = Blueprint("auth", __name__)
+auth.add_url_rule("/api/stats", view_func=player_stats)
+auth.add_url_rule("/api/history", view_func=player_history)
 
 
 def registration_error(username, email, password):
