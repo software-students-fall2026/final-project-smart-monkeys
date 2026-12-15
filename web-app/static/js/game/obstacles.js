@@ -1,17 +1,9 @@
-function createObstacles(scene) {
+function createObstacles(scene, hazards) {
     scene.obstacles = scene.physics.add.staticGroup();
 
-    const positions = [
-        [330, 465],
-        [780, 465],
-        [1270, 445],
-        [1770, 465],
-        [2320, 435]
-    ];
-
-    for (const [x, y] of positions) {
+    for (const item of hazards) {
         const obstacle = scene.add.rectangle(
-            x, y, 28, 30, 0x654321
+            item.x, item.y, item.w, item.h, 0x654321
         );
 
         obstacle.setStrokeStyle(2, 0x352415);
