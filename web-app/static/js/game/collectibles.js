@@ -6,9 +6,9 @@ function preloadCollectibles(scene) {
 }
 
 function createCollectibles(scene, bananas) {
-scene.score = 0;
+    scene.score = 0;
     scene.bananasCollected = 0;
-
+    scene.collectedBananaIds = [];
     updateGameHUD({
         score: scene.score,
         bananas: scene.bananasCollected
@@ -22,6 +22,9 @@ scene.score = 0;
         item.y,
         "banana"
     );
+
+    // Preserve the original banana ID from the game engine.
+    banana.bananaId = item.id;
 
     banana.setDisplaySize(item.w, item.h);
     banana.refreshBody();
@@ -40,7 +43,7 @@ function collectBanana(player, banana) {
     if (!banana.active) {
         return;
     }
-
+    this.collectedBananaIds.push(banana.bananaId);
     banana.disableBody(true, true);
 
     this.bananasCollected += 1;
