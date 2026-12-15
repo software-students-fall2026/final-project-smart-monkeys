@@ -17,11 +17,11 @@ const config = {
     }
 };
 
-function createPlatform(scene, x, y, width) {
+function createPlatform(scene, x, y, width, height) {
     const collisionWidth = width*0.94 - 32;
 
     const platform = scene.add.rectangle(
-        x, y, collisionWidth, 60, 0x567d46
+        x, y, collisionWidth, height, 0x567d46
     );
 
     scene.physics.add.existing(platform, true);
@@ -36,34 +36,49 @@ function preload() {
 }
 
 function create(data = {}) {
+    this.level = activeLevel;
+
     createEnvironment(this);
 
     this.physics.world.setBounds(
-        0, 0, 2600, 540, true, true, true, false
+        0, 0, this.level.width, 540, true, true, true, false
     );
 
-    this.player = this.add.rectangle(100, 456, 32, 48, 0x8b5a2b);
+    this.player = this.add.rectangle(
+        this.level.spawn.x,
+        this.level.spawn.y,
+        32,
+        48,
+        0x8b5a2b
+    );
+
     this.physics.add.existing(this.player);
     this.player.body.setSize(38, 48, false);
     this.player.body.setCollideWorldBounds(true);
 
     createMonkeyAnimations(this);
 
-    createPlatform(this, 240, 510, 480);
-    createPlatform(this, 760, 510, 380);
-    createPlatform(this, 1235, 490, 390);
-    createPlatform(this, 1730, 510, 420);
-    createPlatform(this, 2315, 480, 570);
+    for (const platform of this.level.platforms) {
+        createPlatform(
+            this,
+            platform.x,
+            platform.y,
+            platform.w,
+            platform.h
+        );
+    }
 
-    createCollectibles(this);
-    createObstacles(this);
+    createCollectibles(this, this.level.bananas);
+    createObstacles(this, this.level.hazards);
 
-    this.cameras.main.setBounds(0, 0, 2600, 540);
+    this.cameras.main.setBounds(
+        0, 0, this.level.width, 540
+    );
     this.cameras.main.startFollow(this.player);
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.wasLoud = false;
-    this.inputMethod = this.inputMethod;
+    this.wasLoud = getVoiceState() === "jump";
+    this.inputMethod = inputMethod;
     this.jumpRequestedAt = null;
 
     setupLifecycle(this, data.autoStart);
@@ -129,7 +144,7 @@ function update(time) {
         return;
     }
 
-    if (this.player.x >= 2530 && body.blocked.down) {
+    if (this.player.x >= this.level.finish_x && body.blocked.down) {
         endGame(this, "You reached the end of the jungle!", true);
         return;
     }
