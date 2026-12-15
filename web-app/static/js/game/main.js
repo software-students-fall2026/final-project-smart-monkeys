@@ -33,31 +33,58 @@ function preload() {
     preloadMonkeyAnimations(this);
     preloadEnvironment(this);
     preloadCollectibles(this);
+
+// Generate a new random seed for each game.
+const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+
+// Remove the previous cached level when restarting.
+this.cache.json.remove("generated-level");
+
+// Request the new level from the Flask API.
+this.load.json("generated-level", `/api/levels?seed=${seed}`);
 }
 
 function create(data = {}) {
+    const level = this.cache.json.get("generated-level");
+
+    if (!level ||
+        !Array.isArray(level.platforms) ||
+        !Array.isArray(level.bananas) ||
+        !Array.isArray(level.hazards) ||
+        !level.spawn) {
+        throw new Error("Generated level unavailable. Check the game-engine API.");
+    }
+
+    this.generatedLevel = level;
+    console.log("Generated level from API:", level);
+
     createEnvironment(this);
 
     this.physics.world.setBounds(
         0, 0, 2600, 540, true, true, true, false
     );
 
-    this.player = this.add.rectangle(100, 456, 32, 48, 0x8b5a2b);
+    this.player = this.add.rectangle(
+    level.spawn.x,
+    level.spawn.y,
+    32,
+    48,
+    0x8b5a2b
+    );
     this.physics.add.existing(this.player);
     this.player.body.setSize(38, 48, false);
     this.player.body.setCollideWorldBounds(true);
 
     createMonkeyAnimations(this);
 
-    createPlatform(this, 240, 510, 480);
-    createPlatform(this, 760, 510, 380);
-    createPlatform(this, 1235, 490, 390);
-    createPlatform(this, 1730, 510, 420);
-    createPlatform(this, 2315, 480, 570);
 
-    createCollectibles(this);
-    createObstacles(this);
 
+    for (const platform of level.platforms) {
+        createPlatform(this, platform.x, platform.y, platform.w);
+    }
+
+    createCollectibles(this, level.bananas);
+    createObstacles(this, level.hazards);
     this.cameras.main.setBounds(0, 0, 2600, 540);
     this.cameras.main.startFollow(this.player);
 
@@ -129,7 +156,7 @@ function update(time) {
         return;
     }
 
-    if (this.player.x >= 2530 && body.blocked.down) {
+    if (this.player.x >= this.generatedLevel.finish_x && body.blocked.down) {
         endGame(this, "You reached the end of the jungle!", true);
         return;
     }

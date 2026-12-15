@@ -5,10 +5,10 @@ function preloadCollectibles(scene) {
     );
 }
 
-function createCollectibles(scene) {
+function createCollectibles(scene, bananas) {
     scene.score = 0;
     scene.bananasCollected = 0;
-
+    scene.collectedBananaIds = [];
     updateGameHUD({
         score: scene.score,
         bananas: scene.bananasCollected
@@ -16,25 +16,19 @@ function createCollectibles(scene) {
 
     scene.bananas = scene.physics.add.staticGroup();
 
-    const positions = [
-        [250, 456],
-        [400, 456],
-        [680, 456],
-        [880, 456],
-        [1150, 436],
-        [1350, 436],
-        [1650, 456],
-        [1850, 456],
-        [2150, 426],
-        [2450, 426]
-    ];
+    for (const item of bananas) {
+    const banana = scene.bananas.create(
+        item.x,
+        item.y,
+        "banana"
+    );
 
-    for (const [x, y] of positions) {
-        const banana = scene.bananas.create(x, y, "banana");
+    // Preserve the original banana ID from the game engine.
+    banana.bananaId = item.id;
 
-        banana.setDisplaySize(28, 28);
-        banana.refreshBody();
-    }
+    banana.setDisplaySize(item.w, item.h);
+    banana.refreshBody();
+}
 
     scene.physics.add.overlap(
         scene.player,
@@ -49,7 +43,7 @@ function collectBanana(player, banana) {
     if (!banana.active) {
         return;
     }
-
+    this.collectedBananaIds.push(banana.bananaId);
     banana.disableBody(true, true);
 
     this.bananasCollected += 1;
