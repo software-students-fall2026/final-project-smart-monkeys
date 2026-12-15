@@ -7,6 +7,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 from flask import Flask, redirect, url_for
 
+import results
 import mongo
 from auth import auth
 
@@ -46,4 +47,5 @@ def create_app(test_config=None):
     def health():
         return {"status": "ok"}
 
+    app.register_blueprint(results.api)
     return app
