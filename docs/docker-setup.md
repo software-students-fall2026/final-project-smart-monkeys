@@ -245,3 +245,23 @@ are running.
 ### Changes are not visible
 
 Rebuild the application images before restarting the services.
+### Level API smoke test
+
+The browser calls the web app on port 8080. Only the web container uses
+`GAME_ENGINE_URL` (default `http://game-engine:5001`). Inside a container,
+localhost refers to that container. Keep the engine port internal.
+
+After merging the level API and rebuilding both images, run:
+
+```sh
+docker compose up -d --build --wait
+curl -fsS 'http://127.0.0.1:8080/api/levels?seed=42'
+```
+
+Expect a JSON level with seed 42, platforms, hazards and bananas. If the
+request fails, check the internal connection from the web container:
+
+```sh
+docker compose exec web-app python -c 'import os, urllib.request; print(urllib.request.urlopen(os.environ["GAME_ENGINE_URL"] + "/health", timeout=4).read())'
+docker compose logs --tail=50 web-app game-engine
+```

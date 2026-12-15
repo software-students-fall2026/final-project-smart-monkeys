@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}My account | Monkey Mayhem{% endblock %}
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <h1>You're signed in!</h1>
+        <a class="btn" href="{{ url_for('index') }}">Play Monkey Mayhem</a>
+    </div>
+</section>
+{% endblock %}
