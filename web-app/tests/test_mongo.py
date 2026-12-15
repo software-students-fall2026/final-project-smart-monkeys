@@ -16,13 +16,9 @@ from data.errors import (
 )
 
 
-@pytest.fixture
-def app():
-    return create_app({"APP_ENV": "testing"})
-
-
-@pytest.fixture
-def connect(monkeypatch):
+@pytest.fixture(name="connect")
+def client_factory(monkeypatch):
+    """Mock the MongoDB client factory while preserving index setup."""
     factory = MagicMock()
     monkeypatch.setenv("MONGO_DB_NAME", "test_db")
     monkeypatch.setattr(mongo.database, "create_client", factory)
@@ -30,11 +26,13 @@ def connect(monkeypatch):
 
 
 def test_health_does_not_open_database(connect, app):
+    """Liveness must work before database initialization."""
     assert app.test_client().get("/health").status_code == 200
     connect.assert_not_called()
 
 
 def test_requests_share_indexes_and_pool_but_check_every_ping(app, connect):
+    """Reuse one pool while checking connectivity on every readiness request."""
     client = app.test_client()
     db = connect.return_value["test_db"]
     assert client.get("/ready").get_json() == {"status": "ok"}
@@ -48,6 +46,7 @@ def test_requests_share_indexes_and_pool_but_check_every_ping(app, connect):
 
 
 def test_each_app_owns_its_pool(app, connect):
+    """Application instances must not share clients."""
     connect.side_effect = [MagicMock(), MagicMock()]
     with app.app_context():
         first = mongo.get_db()
@@ -56,6 +55,7 @@ def test_each_app_owns_its_pool(app, connect):
 
 
 def test_index_failure_closes_client_and_allows_retry(app, connect):
+    """Discard a partially initialized pool so the next request can retry."""
     failed = MagicMock()
     failed["test_db"].users.create_index.side_effect = ConnectionFailure("offline")
     connect.side_effect = [failed, MagicMock()]
@@ -66,6 +66,7 @@ def test_index_failure_closes_client_and_allows_retry(app, connect):
 
 
 def test_readiness_detects_outage_after_startup(app, connect):
+    """Report lost connectivity without failing the liveness endpoint."""
     client = app.test_client()
     assert client.get("/ready").status_code == 200
     connect.return_value["test_db"].command.side_effect = ConnectionFailure("private")
@@ -86,6 +87,8 @@ def test_readiness_detects_outage_after_startup(app, connect):
     ],
 )
 def test_error_responses_hide_internal_details(app, error, status, caplog):
+    """Map database errors to HTTP statuses without leaking exception text."""
+
     @app.get("/operation")
     def operation():
         raise error("sensitive details")
