@@ -1,35 +1,21 @@
-{% extends "base.html" %}
+{% extends "auth_form.html" %}
+{% set action = "Log in" %}
+{% set icon = "🐵" %}
+{% set heading = "Welcome back!" %}
+{% set subtitle = "Ready for another jungle adventure?" %}
 
-{% block title %}Log in | Monkey Mayhem{% endblock %}
+{% block fields %}
+<label for="identifier">Username or email</label>
+<input type="text" id="identifier" name="identifier"
+       value="{{ identifier }}" maxlength="254" placeholder="Enter username or email"
+       autocomplete="username" required>
 
-{% block content %}
-<section class="auth-section">
-    <div class="auth-card">
-        <div class="auth-icon">🐵</div>
-        <h1>Welcome back!</h1>
-        <p class="auth-subtitle">Ready for another jungle adventure?</p>
+<label for="password">Password</label>
+<input type="password" id="password" name="password"
+       maxlength="128" placeholder="Enter your password"
+       autocomplete="current-password" required>
+{% endblock %}
 
-        {% if error %}
-            <div class="auth-error" role="alert">{{ error }}</div>
-        {% endif %}
-
-        <form method="POST" action="/login" class="auth-form">
-            <label for="identifier">Username or email</label>
-            <input type="text" id="identifier" name="identifier"
-                   placeholder="Enter username or email"
-                   autocomplete="username" required>
-
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password"
-                   placeholder="Enter your password"
-                   autocomplete="current-password" required>
-
-            <button type="submit" class="auth-button">Log in</button>
-        </form>
-
-        <p class="auth-switch">
-            New to the jungle? <a href="/register">Create an account</a>
-        </p>
-    </div>
-</section>
+{% block switch %}
+New to the jungle? <a href="{{ url_for('auth.register') }}">Create an account</a>
 {% endblock %}

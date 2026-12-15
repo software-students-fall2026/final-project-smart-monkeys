@@ -38,6 +38,10 @@ class MongoStore:
                 self._db = db
             return self._db
 
+    def ping(self):
+        """Verify connectivity even when the pool has already been initialized."""
+        self.get_db().command("ping")
+
 
 def get_db():
     """Return the database for the active Flask application."""
@@ -50,7 +54,7 @@ def init_app(app):
 
     @app.get("/ready")
     def ready():
-        get_db().command("ping")
+        app.extensions["mongo"].ping()
         return {"status": "ok"}
 
     @app.errorhandler(InvalidDataError)

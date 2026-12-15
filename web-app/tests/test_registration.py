@@ -1,31 +1,19 @@
 """Registration through the HTML form and real user persistence logic."""
 
 import re
-from unittest.mock import MagicMock
 
 import pytest
 from pymongo.errors import ConnectionFailure, DuplicateKeyError
 from werkzeug.security import check_password_hash
 
-from app import create_app
 
-
-@pytest.fixture
-def db(monkeypatch):
-    database = MagicMock()
-    monkeypatch.setattr("auth.get_db", lambda: database)
-    return database
-
-
-@pytest.fixture
-def client(db):
-    return create_app({"APP_ENV": "testing", "SECRET_KEY": "test"}).test_client()
-
-
-@pytest.fixture
-def form(client):
+@pytest.fixture(name="form")
+def registration_form(client):
+    """Load a fresh registration page with a session-bound token."""
     page = client.get("/register")
     assert page.status_code == 200
+    assert "Join the jungle!" in page.text
+    assert "Account created!" not in page.text
     token = re.search(r'name="csrf_token" value="([^"]+)"', page.text)
     return {
         "csrf_token": token.group(1),
@@ -36,12 +24,13 @@ def form(client):
 
 
 def test_registration_stores_hash_and_redirects_once(client, form, db):
+    """Verify persistence, one-time confirmation and token rotation."""
     response = client.post("/register", data=form)
     assert response.status_code == 303
-    assert response.location == "/register"
+    assert response.location == "/login"
     page = client.get(response.location)
     assert "Account created!" in page.text
-    assert "Account created!" not in client.get("/register").text
+    assert "Account created!" not in client.get("/login").text
     assert client.post("/register", data=form).status_code == 400
     db.users.insert_one.assert_called_once()
     user = db.users.insert_one.call_args.args[0]
@@ -67,6 +56,7 @@ def test_registration_stores_hash_and_redirects_once(client, form, db):
     ],
 )
 def test_invalid_form(client, form, db, field, value):
+    """Invalid fields must stop the insert and show a form error."""
     form[field] = value
     response = client.post("/register", data=form)
     assert response.status_code == 400
@@ -75,6 +65,7 @@ def test_invalid_form(client, form, db, field, value):
 
 
 def test_rerender_escapes_input_and_omits_password(client, form, db):
+    """Escape submitted markup without repopulating the password."""
     form["username"] = "<script>alert(1)</script>"
     response = client.post("/register", data=form)
     assert "&lt;script&gt;" in response.text
@@ -83,6 +74,7 @@ def test_rerender_escapes_input_and_omits_password(client, form, db):
 
 
 def test_token_required_and_bound_to_session(client, form, db):
+    """Reject missing tokens and tokens issued to another browser."""
     other = client.application.test_client()
     assert other.post("/register", data=form).status_code == 400
     del form["csrf_token"]
@@ -95,6 +87,7 @@ def test_token_required_and_bound_to_session(client, form, db):
     [(DuplicateKeyError("private"), 409), (ConnectionFailure("private"), 503)],
 )
 def test_database_errors_keep_form_safe(client, form, db, error, status):
+    """Keep the form usable without revealing database or password details."""
     db.users.insert_one.side_effect = error
     response = client.post("/register", data=form)
     assert response.status_code == status
