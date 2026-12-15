@@ -9,6 +9,7 @@ from flask import Flask, redirect, url_for
 
 import mongo
 from auth import auth
+from levels import levels
 
 
 def create_app(test_config=None):
@@ -16,6 +17,10 @@ def create_app(test_config=None):
     app = Flask(__name__)
     defaults = dotenv_values(Path(app.root_path) / ".env")
     app.config.from_mapping(
+        GAME_ENGINE_URL=os.getenv(
+            "GAME_ENGINE_URL",
+            defaults.get("GAME_ENGINE_URL") or "http://127.0.0.1:5001",
+        ),
         APP_ENV=os.getenv("APP_ENV", defaults.get("APP_ENV", "development")),
         SECRET_KEY=os.getenv("SECRET_KEY", defaults.get("SECRET_KEY")),
     )
@@ -37,6 +42,7 @@ def create_app(test_config=None):
 
     mongo.init_app(app)
     app.register_blueprint(auth)
+    app.register_blueprint(levels)
 
     @app.get("/")
     def index():
