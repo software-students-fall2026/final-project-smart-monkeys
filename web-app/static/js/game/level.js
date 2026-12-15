@@ -39,6 +39,10 @@ const DEFAULT_LEVEL = {
 
 let activeLevel = DEFAULT_LEVEL;
 
+function getPlatformCollisionWidth(width) {
+    return width * 0.94 - 32;
+}
+
 function isValidPosition(position) {
     return position &&
         Number.isFinite(position.x) &&
@@ -68,7 +72,14 @@ function isValidLevel(level) {
         return false;
     }
 
-    if (!isValidPosition(level.spawn)) {
+    if (
+        !isValidPosition(level.spawn) ||
+        level.spawn.x < 0 ||
+        level.spawn.x >= level.width ||
+        level.spawn.y < 0 ||
+        level.spawn.y >= 540 ||
+        level.finish_x <= level.spawn.x
+    ) {
         return false;
     }
 
@@ -82,7 +93,10 @@ function isValidLevel(level) {
     }
 
     for (const platform of level.platforms) {
-        if (!isValidRectangle(platform)) {
+        if (
+            !isValidRectangle(platform) ||
+            getPlatformCollisionWidth(platform.w) <= 0
+        ) {
             return false;
         }
     }

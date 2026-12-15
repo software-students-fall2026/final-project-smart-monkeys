@@ -18,7 +18,7 @@ const config = {
 };
 
 function createPlatform(scene, x, y, width, height) {
-    const collisionWidth = width*0.94 - 32;
+    const collisionWidth = getPlatformCollisionWidth(width);
 
     const platform = scene.add.rectangle(
         x, y, collisionWidth, height, 0x567d46
@@ -128,12 +128,12 @@ function update(time) {
     }
 
     if (body.blocked.down) {
-        body.setVelocityX(walk ? 150 : 0);
-
         if (this.jumpRequestedAt !== null) {
             body.setVelocityX(150);
             body.setVelocityY(-400);
             this.jumpRequestedAt = null;
+        } else {
+            body.setVelocityX(walk ? 150 : 0);
         }
     }
 
