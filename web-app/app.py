@@ -6,6 +6,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 from flask import Flask, redirect, url_for
+from rankings import rankings
 
 import mongo
 from auth import auth
@@ -41,6 +42,8 @@ def create_app(test_config=None):
     @app.get("/")
     def index():
         return redirect(url_for("static", filename="game-preview.html"))
+
+    app.register_blueprint(rankings)
 
     @app.get("/health")
     def health():

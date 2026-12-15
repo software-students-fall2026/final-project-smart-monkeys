@@ -7,7 +7,13 @@
     <div class="leaderboard-heading">
         <span class="section-tag">JUNGLE CHAMPIONS</span>
         <h1>🏆 Leaderboard</h1>
-        <p>See who rules the jungle!</p>
+        {% if personal %}
+        <p>Your rank is <strong>#{{ personal.rank }}</strong> with a best score of {{ personal.personal_best }}.</p>
+        {% elif session.get('user_id') %}
+        <p>Finish a game to earn your first rank.</p>
+        {% else %}
+        <p><a href="{{ url_for('auth.login') }}">Log in</a> to see your rank.</p>
+        {% endif %}
     </div>
 
     <section class="results-card">
@@ -25,16 +31,16 @@
                 </thead>
                 <tbody>
                     {% for player in leaderboard %}
-                    <tr class="rank-{{ loop.index }}">
+                    <tr class="rank-{{ player.rank }}">
                         <td>
-                            {% if loop.index == 1 %}🥇
-                            {% elif loop.index == 2 %}🥈
-                            {% elif loop.index == 3 %}🥉
-                            {% else %}#{{ loop.index }}
+                            {% if player.rank == 1 %}🥇
+                            {% elif player.rank == 2 %}🥈
+                            {% elif player.rank == 3 %}🥉
+                            {% else %}#{{ player.rank }}
                             {% endif %}
                         </td>
                         <td>{{ player.username }}</td>
-                        <td>{{ player.score }}</td>
+                        <td>{{ player.personal_best }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
