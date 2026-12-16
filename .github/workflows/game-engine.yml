@@ -80,3 +80,12 @@ jobs:
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/monkey-mayhem-game-engine:latest
             ${{ vars.DOCKERHUB_USERNAME }}/monkey-mayhem-game-engine:${{ github.sha }}
+
+  deploy:
+    name: Deploy to DigitalOcean
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      DO_DEPLOY_SSH_KEY: ${{ secrets.DO_DEPLOY_SSH_KEY }}
+      DO_KNOWN_HOSTS: ${{ secrets.DO_KNOWN_HOSTS }}
