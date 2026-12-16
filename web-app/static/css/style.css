@@ -308,7 +308,7 @@ button:focus-visible {
 
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 20px;
     margin: 20px 0 35px;
 }
@@ -430,4 +430,54 @@ button:focus-visible {
     .results-card {
         padding: 15px;
     }
+}
+
+.dashboard-hero h1,
+.results-table td {
+    overflow-wrap: anywhere;
+}
+
+.preferences-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+    color: var(--forest);
+}
+
+.preferences-form fieldset,
+.preferences-form p {
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.preferences-form legend,
+.preferences-form label[for="sensitivity"] {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.preferences-form fieldset label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 4px;
+    margin-right: 12px;
+    cursor: pointer;
+}
+
+.preferences-form input {
+    accent-color: var(--forest);
+}
+
+.preferences-form input[type="number"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--sage);
+    border-radius: 10px;
+    font: inherit;
 }

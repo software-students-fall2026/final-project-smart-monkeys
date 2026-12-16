@@ -1,44 +1,3 @@
-const DEFAULT_LEVEL = {
-    width: 2600,
-    finish_x: 2530,
-
-    spawn: {
-        x: 100,
-        y: 456
-    },
-
-    platforms: [
-        { x: 240, y: 510, w: 480, h: 60 },
-        { x: 760, y: 510, w: 380, h: 60 },
-        { x: 1235, y: 490, w: 390, h: 60 },
-        { x: 1730, y: 510, w: 420, h: 60 },
-        { x: 2315, y: 480, w: 570, h: 60 }
-    ],
-
-    bananas: [
-        { x: 250, y: 456 },
-        { x: 400, y: 456 },
-        { x: 680, y: 456 },
-        { x: 880, y: 456 },
-        { x: 1150, y: 436 },
-        { x: 1350, y: 436 },
-        { x: 1650, y: 456 },
-        { x: 1850, y: 456 },
-        { x: 2150, y: 426 },
-        { x: 2450, y: 426 }
-    ],
-
-    hazards: [
-        { x: 330, y: 465, w: 28, h: 30 },
-        { x: 780, y: 465, w: 28, h: 30 },
-        { x: 1270, y: 445, w: 28, h: 30 },
-        { x: 1770, y: 465, w: 28, h: 30 },
-        { x: 2320, y: 435, w: 28, h: 30 }
-    ]
-};
-
-let activeLevel = DEFAULT_LEVEL;
-
 function getPlatformCollisionWidth(width) {
     return width * 0.94 - 32;
 }
@@ -101,10 +60,19 @@ function isValidLevel(level) {
         }
     }
 
+    const bananaIds = new Set();
+
     for (const banana of level.bananas) {
-        if (!isValidPosition(banana)) {
+        if (
+            !isValidRectangle(banana) ||
+            typeof banana.id !== "string" ||
+            banana.id.length === 0 ||
+            bananaIds.has(banana.id)
+        ) {
             return false;
         }
+
+        bananaIds.add(banana.id);
     }
 
     for (const hazard of level.hazards) {
@@ -112,20 +80,6 @@ function isValidLevel(level) {
             return false;
         }
     }
-
-    return true;
-}
-
-function loadLevel(level) {
-    if (!isValidLevel(level)) {
-        return false;
-    }
-
-    activeLevel = level;
-
-    game.scene.scenes[0].scene.restart({
-        autoStart: false
-    });
 
     return true;
 }

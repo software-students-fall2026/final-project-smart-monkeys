@@ -5,7 +5,7 @@ import random
 
 WORLD_WIDTH = 2600
 PLATFORM_HEIGHT = 60
-RULES_VERSION = "1"
+RULES_VERSION = "2"
 
 # Current Phaser gameplay physics.
 GRAVITY = 800
@@ -15,6 +15,7 @@ JUMP_SAFETY_MARGIN = 15
 
 HAZARD_WIDTH = 28
 HAZARD_HEIGHT = 30
+BANANA_SIZE = 28
 
 
 def _collision_edges(platform: dict) -> tuple[float, float]:
@@ -49,7 +50,10 @@ def _check_reachability(platforms: list[dict]) -> None:
             raise ValueError("Generated platform gap is not safely reachable.")
 
 
-def _generate_hazards(rng: random.Random, platforms: list[dict]) -> list[dict]:
+def _generate_hazards(
+    rng: random.Random,
+    platforms: list[dict],
+) -> list[dict]:
     """Place obstacles away from initial landing and final finish areas."""
     hazards = []
 
@@ -63,13 +67,41 @@ def _generate_hazards(rng: random.Random, platforms: list[dict]) -> list[dict]:
             {
                 "id": f"hazard-{number}",
                 "x": platform["x"] + rng.randint(-25, 25),
-                "y": platform["y"] - PLATFORM_HEIGHT // 2 - HAZARD_HEIGHT // 2,
+                "y": (platform["y"] - PLATFORM_HEIGHT // 2 - HAZARD_HEIGHT // 2),
                 "w": HAZARD_WIDTH,
                 "h": HAZARD_HEIGHT,
             }
         )
 
     return hazards
+
+
+def _generate_bananas(
+    rng: random.Random,
+    platforms: list[dict],
+) -> list[dict]:
+    """Place two reachable bananas in safe areas of each platform."""
+    bananas = []
+
+    for platform_index, platform in enumerate(platforms, start=1):
+        for banana_index, direction in enumerate((-1, 1), start=1):
+            # Place bananas on opposite sides of the platform center.
+            # Obstacles occupy the center area, so these positions
+            # provide separation from hazards and platform edges.
+            offset = direction * (platform["w"] // 4)
+            jitter = rng.randint(-10, 10)
+
+            bananas.append(
+                {
+                    "id": f"banana-{platform_index}-{banana_index}",
+                    "x": platform["x"] + offset + jitter,
+                    "y": platform["y"] - PLATFORM_HEIGHT // 2 - 24,
+                    "w": BANANA_SIZE,
+                    "h": BANANA_SIZE,
+                }
+            )
+
+    return bananas
 
 
 def generate_level(seed: int) -> dict:
@@ -99,12 +131,18 @@ def generate_level(seed: int) -> dict:
             }
         )
 
-        gap = rng.randint(45, 65)
+        # Issue #33: Gradually increase the platform gaps.
+        # Keep the gaps within safe jumping distances.
+        gap_min = 45 + 5 * min(index, 3)
+        gap = rng.randint(gap_min, gap_min + 4)
+
         next_left += width + gap
 
+    # Verify that the generated platforms are safely reachable.
     _check_reachability(platforms)
 
     hazards = _generate_hazards(rng, platforms)
+    bananas = _generate_bananas(rng, platforms)
 
     first_platform = platforms[0]
     last_platform = platforms[-1]
@@ -114,12 +152,12 @@ def generate_level(seed: int) -> dict:
         "level_id": f"level-{RULES_VERSION}-{seed}",
         "seed": seed,
         "width": WORLD_WIDTH,
-        "finish_x": last_platform["x"] + last_platform["w"] // 2 - 55,
+        "finish_x": (last_platform["x"] + last_platform["w"] // 2 - 55),
         "spawn": {
             "x": 100,
             "y": first_platform["y"] - PLATFORM_HEIGHT // 2 - 24,
         },
         "platforms": platforms,
         "hazards": hazards,
-        "bananas": [],
+        "bananas": bananas,
     }

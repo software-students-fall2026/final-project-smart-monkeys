@@ -7,7 +7,7 @@
     <div class="dashboard-hero">
         <div>
             <span class="section-tag">YOUR ADVENTURE</span>
-            <h1>Welcome, {{ username | default('Explorer', true) }}!</h1>
+            <h1>Welcome, {{ username }}!</h1>
             <p>Ready for another adventure through the jungle?</p>
             <a href="/" class="dashboard-button">Play Game →</a>
         </div>
@@ -15,28 +15,60 @@
              alt="Monkey character" class="dashboard-monkey">
     </div>
 
+    <section class="results-card" aria-labelledby="preferences">
+        <h2 id="preferences">Game preferences</h2>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+        {% endfor %}
+        <form class="preferences-form" method="post" action="{{ url_for('auth.dashboard') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <fieldset>
+                <legend>Controls</legend>
+                {% for method in ['voice', 'keyboard'] %}
+                <label>
+                    <input type="radio" name="preferred_input_method" value="{{ method }}"
+                           {% if settings.preferred_input_method == method %}checked{% endif %} required>
+                    {{ method | capitalize }}
+                </label>
+                {% endfor %}
+            </fieldset>
+            <p>
+                <label for="sensitivity">Microphone sensitivity (0–100)</label>
+                <input id="sensitivity" type="number" name="microphone_sensitivity"
+                       min="0" max="100" value="{{ settings.microphone_sensitivity }}" required>
+            </p>
+            <button type="submit">Save preferences</button>
+        </form>
+    </section>
+
     <h2>Your Statistics</h2>
 
     <div class="stats-grid">
         <article class="stat-card">
             <span class="stat-icon">🏆</span>
             <h3>Personal Best</h3>
-            <strong>{{ best_score | default(0) }}</strong>
+            <strong>{{ progress.personal_best if progress.personal_best is not none else '—' }}</strong>
             <p>Highest score achieved</p>
         </article>
 
         <article class="stat-card">
             <span class="stat-icon">🍌</span>
             <h3>Bananas Collected</h3>
-            <strong>{{ total_bananas | default(0) }}</strong>
+            <strong>{{ progress.total_bananas }}</strong>
             <p>Across your adventures</p>
         </article>
 
         <article class="stat-card">
             <span class="stat-icon">🎮</span>
             <h3>Games Played</h3>
-            <strong>{{ games_played | default(0) }}</strong>
+            <strong>{{ progress.games_played }}</strong>
             <p>Total games completed</p>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon">⭐</span>
+            <h3>Total XP</h3>
+            <strong>{{ progress.total_xp }}</strong>
+            <p>Experience earned</p>
         </article>
     </div>
 
@@ -56,9 +88,9 @@
                 <tbody>
                     {% for game in recent_games %}
                     <tr>
-                        <td>{{ game.date }}</td>
-                        <td>{{ game.score }}</td>
-                        <td>{{ game.bananas }}</td>
+                        <td>{{ game.completed_at.strftime('%Y-%m-%d %H:%M') }} UTC</td>
+                        <td>{{ game.result.score }}</td>
+                        <td>{{ game.result.bananas_collected }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

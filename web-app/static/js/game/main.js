@@ -30,23 +30,57 @@ function createPlatform(scene, x, y, width, height) {
 }
 
 function preload() {
+    this.levelReady = false;
+
     preloadMonkeyAnimations(this);
     preloadEnvironment(this);
     preloadCollectibles(this);
+
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+
+    if (this.cache.json.exists("generated-level")) {
+        this.cache.json.remove("generated-level");
+    }
+
+    this.load.json("generated-level", `/api/levels?seed=${seed}`);
+}
+
+function showLevelLoadError(scene) {
+    scene.levelReady = false;
+
+    document.getElementById("pause-button").disabled = true;
+
+    showOverlay(
+        scene,
+        "LEVEL UNAVAILABLE",
+        "Unable to load the generated level. Please try again.",
+        "Try Again",
+        () => {
+            scene.scene.restart({ autoStart: false });
+        },
+        false
+    );
 }
 
 function create(data = {}) {
-    this.level = activeLevel;
+    const level = this.cache.json.get("generated-level");
+
+    if (!isValidLevel(level)) {
+        showLevelLoadError(this);
+        return;
+    }
+
+    this.generatedLevel = level;
 
     createEnvironment(this);
 
     this.physics.world.setBounds(
-        0, 0, this.level.width, 540, true, true, true, false
+        0, 0, level.width, 540, true, true, true, false
     );
 
     this.player = this.add.rectangle(
-        this.level.spawn.x,
-        this.level.spawn.y,
+        level.spawn.x,
+        level.spawn.y,
         32,
         48,
         0x8b5a2b
@@ -58,7 +92,7 @@ function create(data = {}) {
 
     createMonkeyAnimations(this);
 
-    for (const platform of this.level.platforms) {
+    for (const platform of level.platforms) {
         createPlatform(
             this,
             platform.x,
@@ -68,23 +102,34 @@ function create(data = {}) {
         );
     }
 
-    createCollectibles(this, this.level.bananas);
-    createObstacles(this, this.level.hazards);
+    createCollectibles(this, level.bananas);
+    createObstacles(this, level.hazards);
 
     this.cameras.main.setBounds(
-        0, 0, this.level.width, 540
+        0, 0, level.width, 540
     );
+
     this.cameras.main.startFollow(this.player);
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.wasLoud = getVoiceState() === "jump";
+
+    this.wasLoud =
+        inputMethod !== "keyboard" &&
+        getVoiceState() === "jump";
+
     this.inputMethod = inputMethod;
     this.jumpRequestedAt = null;
 
     setupLifecycle(this, data.autoStart);
+
+    this.levelReady = true;
 }
 
 function update(time) {
+    if (!this.levelReady) {
+        return;
+    }
+
     const keyboardMode = inputMethod === "keyboard";
     const voiceState = getVoiceState();
 
@@ -144,7 +189,10 @@ function update(time) {
         return;
     }
 
-    if (this.player.x >= this.level.finish_x && body.blocked.down) {
+    if (
+        this.player.x >= this.generatedLevel.finish_x &&
+        body.blocked.down
+    ) {
         endGame(this, "You reached the end of the jungle!", true);
         return;
     }
