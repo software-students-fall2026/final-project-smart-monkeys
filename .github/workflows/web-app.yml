@@ -1,0 +1,52 @@
+name: Web App CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  web-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: web-app/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Test Flask and require 80% application coverage
+        run: |
+          python -m pytest tests --cov=. --cov-report=
+          python -m coverage report --omit='tests/*,integration_tests/*' --show-missing --fail-under=80
+      - name: Test game result submission
+        run: node --test tests/game-results.test.js
+      - name: Build web image
+        run: docker build -t monkey-mayhem-web-app:ci .
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Publish tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/monkey-mayhem-web-app
+        run: |
+          docker tag monkey-mayhem-web-app:ci "$IMAGE:$GITHUB_SHA"
+          docker tag monkey-mayhem-web-app:ci "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
