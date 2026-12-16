@@ -9,7 +9,7 @@
             <span class="section-tag">YOUR ADVENTURE</span>
             <h1>Welcome, {{ username }}!</h1>
             <p>Ready for another adventure through the jungle?</p>
-            <a href="/" class="dashboard-button">Play Game →</a>
+            <a href="{{ url_for('play') }}" class="dashboard-button">Play Game →</a>
         </div>
         <img src="{{ url_for('static', filename='assets/characters/Idle/Idle1.png') }}"
              alt="Monkey character" class="dashboard-monkey">

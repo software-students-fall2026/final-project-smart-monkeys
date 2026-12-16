@@ -14,8 +14,8 @@
             <a class="logo" href="/">🐵 Monkey Mayhem</a>
 
             <div class="nav-links">
-                <a href="/">Home</a>
-                <a href="{{ url_for('index') }}">Play</a>
+                <a href="{{ url_for('index') }}">Home</a>
+                <a href="{{ url_for('play') }}">Play</a>
                 <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
                 <a href="/leaderboard">Leaderboard</a>
                 {% if session.get('user_id') %}

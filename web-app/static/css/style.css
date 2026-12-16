@@ -503,3 +503,43 @@ button:focus-visible {
 .account-actions .account-secondary:hover {
     background-color: var(--light-sage);
 }
+
+/* Homepage */
+
+.home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.home-actions .btn {
+    display: inline-block;
+    text-align: center;
+}
+
+.home-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.home-controls article {
+    background-color: var(--cream);
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.home-controls h3 {
+    margin-top: 0;
+}
+
+@media (max-width: 650px) {
+    .home-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .home-actions .btn {
+        width: 100%;
+    }
+}
