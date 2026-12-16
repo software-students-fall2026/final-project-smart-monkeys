@@ -31,24 +31,19 @@ function createPlatform(scene, x, y, width, height) {
 
 function preload() {
     this.levelReady = false;
+    this.runId = null;
+    this.generatedLevel = null;
 
     preloadMonkeyAnimations(this);
     preloadEnvironment(this);
     preloadCollectibles(this);
-
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-
-    if (this.cache.json.exists("generated-level")) {
-        this.cache.json.remove("generated-level");
-    }
-
-    this.load.json("generated-level", `/api/levels?seed=${seed}`);
 }
 
 function showLevelLoadError(scene) {
     scene.levelReady = false;
 
     document.getElementById("pause-button").disabled = true;
+    document.getElementById("restart-button").disabled = false;
 
     showOverlay(
         scene,
@@ -62,15 +57,37 @@ function showLevelLoadError(scene) {
     );
 }
 
-function create(data = {}) {
-    const level = this.cache.json.get("generated-level");
+async function create(data = {}) {
+    document.getElementById("pause-button").disabled = true;
 
-    if (!isValidLevel(level)) {
+    showOverlay(
+        this,
+        "MONKEY MAYHEM",
+        "Loading level...",
+        "Loading...",
+        () => {},
+        false
+    );
+
+    const restartButton = document.getElementById("restart-button");
+    restartButton.disabled = true;
+
+    let run;
+
+    try {
+        run = await requestGameRun();
+    } catch (error) {
+        console.warn("Could not start game:", error.message);
         showLevelLoadError(this);
         return;
     }
 
+    const level = run.level;
+
+    this.runId = run.run_id;
     this.generatedLevel = level;
+
+    restartButton.disabled = false;
 
     createEnvironment(this);
 
