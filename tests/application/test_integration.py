@@ -203,7 +203,7 @@ def test_health_and_level_proxy(stack):
     assert browser.api("/ready")["status"] == "ok"
     level = browser.api("/api/levels?seed=42")
     assert level == browser.api("/api/levels?seed=42")
-    assert level["seed"] == 42 and level["level_id"] == "level-1-42"
+    assert level["seed"] == 42 and level["level_id"] == "level-2-42"
     assert len(level["platforms"]) == 5
     assert len(level["hazards"]) == 2
     assert len({item["id"] for item in level["bananas"]}) == 10

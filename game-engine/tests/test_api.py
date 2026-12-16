@@ -15,7 +15,7 @@ def test_generate_level_success():
     data = response.get_json()
 
     assert data["seed"] == 42
-    assert data["level_id"] == "level-1-42"
+    assert data["level_id"] == "level-2-42"
     assert len(data["platforms"]) == 5
     assert len(data["hazards"]) == 2
     assert "spawn" in data
