@@ -57,7 +57,11 @@ def test_completed_game(client, store):
         }
     ]
     page = client.get("/dashboard")
-    assert "2026-01-02 03:04 UTC" in page.text and "Total XP: 15" in page.text
+    assert (
+        "2026-01-02 03:04 UTC" in page.text
+        and "<h3>Total XP</h3>" in page.text
+        and "<strong>15</strong>" in page.text
+    )
     assert "<strong>0</strong>" in page.text and "<td>2</td>" in page.text
     cursor.limit.assert_called_once_with(5)
 

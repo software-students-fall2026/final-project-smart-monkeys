@@ -8,7 +8,7 @@
         <div>
             <span class="section-tag">YOUR ADVENTURE</span>
             <h1>Welcome, {{ username }}!</h1>
-            <p>Total XP: {{ progress.total_xp }}</p>
+            <p>Ready for another adventure through the jungle?</p>
             <a href="/" class="dashboard-button">Play Game →</a>
         </div>
         <img src="{{ url_for('static', filename='assets/characters/Idle/Idle1.png') }}"
@@ -63,6 +63,12 @@
             <h3>Games Played</h3>
             <strong>{{ progress.games_played }}</strong>
             <p>Total games completed</p>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon">⭐</span>
+            <h3>Total XP</h3>
+            <strong>{{ progress.total_xp }}</strong>
+            <p>Experience earned</p>
         </article>
     </div>
 
