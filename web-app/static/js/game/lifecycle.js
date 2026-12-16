@@ -1,18 +1,7 @@
-function setupLifecycle(scene, autoStart) {
+function setupLifecycle(scene) {
     scene.gameEnded = false;
-    scene.gamePaused = false;
-
-    const pauseButton = document.getElementById("pause-button");
-
-    pauseButton.onclick = () => {
-        pauseGame(scene);
-    };
-
-    if (autoStart) {
-        resumeGame(scene);
-    } else {
-        pauseGame(scene, true);
-    }
+    document.getElementById("pause-button").onclick = () => pauseGame(scene);
+    resumeGame(scene);
 }
 
 function showOverlay(scene, title, reason, buttonText, action, showStats) {
@@ -29,13 +18,18 @@ function showOverlay(scene, title, reason, buttonText, action, showStats) {
 
     const button = document.getElementById("restart-button");
 
+    document.getElementById("result-status").textContent = "";
+    const retry = document.getElementById("retry-result");
+    retry.hidden = true;
+    retry.onclick = null;
+    button.disabled = false;
     button.textContent = buttonText;
     button.onclick = action;
 
     overlay.hidden = false;
 }
 
-function pauseGame(scene, starting = false) {
+function pauseGame(scene) {
     if (scene.gameEnded || scene.gamePaused) {
         return;
     }
@@ -46,14 +40,8 @@ function pauseGame(scene, starting = false) {
 
     document.getElementById("pause-button").disabled = true;
 
-    showOverlay(
-        scene,
-        starting ? "MONKEY MAYHEM" : "GAME PAUSED",
-        starting ? "Collect bananas and avoid obstacles!" : "Take your time!",
-        starting ? "Start Game" : "Resume Game",
-        () => resumeGame(scene),
-        !starting
-    );
+    showOverlay(scene, "GAME PAUSED", "Take your time!", "Resume Game",
+        () => resumeGame(scene), true);
 }
 
 function resumeGame(scene) {
@@ -88,4 +76,5 @@ function endGame(scene, reason, completed = false) {
         },
         true
     );
+    return saveGameResult(scene);
 }

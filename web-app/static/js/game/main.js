@@ -35,41 +35,33 @@ function preload() {
     preloadMonkeyAnimations(this);
     preloadEnvironment(this);
     preloadCollectibles(this);
-
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-
-    if (this.cache.json.exists("generated-level")) {
-        this.cache.json.remove("generated-level");
-    }
-
-    this.load.json("generated-level", `/api/levels?seed=${seed}`);
-}
-
-function showLevelLoadError(scene) {
-    scene.levelReady = false;
-
-    document.getElementById("pause-button").disabled = true;
-
-    showOverlay(
-        scene,
-        "LEVEL UNAVAILABLE",
-        "Unable to load the generated level. Please try again.",
-        "Try Again",
-        () => {
-            scene.scene.restart({ autoStart: false });
-        },
-        false
-    );
 }
 
 function create(data = {}) {
-    const level = this.cache.json.get("generated-level");
+    document.getElementById("pause-button").disabled = true;
+    const start = async () => {
+        const button = document.getElementById("restart-button");
+        button.disabled = true;
+        button.textContent = "Loading…";
+        let run;
+        try {
+            run = await openGameRun();
+            if (!isValidLevel(run.level)) throw new Error("Invalid level");
+        } catch {
+            showOverlay(this, "LEVEL UNAVAILABLE", "Unable to load the generated level.",
+                "Try Again", start, false);
+            return;
+        }
+        this.runId = run.runId;
+        initializeLevel.call(this, run.level);
+    };
 
-    if (!isValidLevel(level)) {
-        showLevelLoadError(this);
-        return;
-    }
+    showOverlay(this, "MONKEY MAYHEM", "Collect bananas and avoid obstacles!",
+        "Start Game", start, false);
+    if (data.autoStart) start();
+}
 
+function initializeLevel(level) {
     this.generatedLevel = level;
 
     createEnvironment(this);
@@ -120,7 +112,7 @@ function create(data = {}) {
     this.inputMethod = inputMethod;
     this.jumpRequestedAt = null;
 
-    setupLifecycle(this, data.autoStart);
+    setupLifecycle(this);
 
     this.levelReady = true;
 }

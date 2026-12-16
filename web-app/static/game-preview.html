@@ -66,6 +66,9 @@
         }
 
         .game-over-panel {
+            box-sizing: border-box;
+            max-height: 100%;
+            overflow-y: auto;
             background-color: #203d2c;
             color: white;
             padding: 24px 40px;
@@ -88,7 +91,7 @@
             font-size: 18px;
         }
 
-        #restart-button {
+        #retry-result, #restart-button {
             font-size: 20px;
             font-weight: bold;
             margin-top: 20px;
@@ -196,6 +199,8 @@
 
                 <p id="final-bananas"></p>
 
+                <p id="result-status" role="status"></p>
+                <button id="retry-result" hidden>Retry Save</button>
                 <button id="restart-button">Play Again</button>
             </div>
         </div>
@@ -208,6 +213,7 @@
     <script src="js/game/hud.js"></script>
     <script src="js/game/collectibles.js"></script>
     <script src="js/game/obstacles.js"></script>
+    <script src="js/game/runs.js"></script>
     <script src="js/game/lifecycle.js"></script>
     <script src="js/game/level.js"></script>
     <script src="js/game/main.js"></script>
