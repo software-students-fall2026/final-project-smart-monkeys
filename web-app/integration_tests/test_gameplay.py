@@ -7,7 +7,7 @@ import pytest
 from bson import ObjectId
 
 from data.errors import RunConflictError, RunNotFoundError, UserNotFoundError
-from data.leaderboard import get_leaderboard
+from data.leaderboard import get_leaderboard, get_player_rank
 from data.progress import get_player_progress
 from data.runs import complete_run, create_run, get_game_history, get_run
 from data.users import create_user
@@ -41,6 +41,7 @@ def test_history_and_ownership(db, player):
 def test_progress_and_ranking(db, player):
     """Distinguish zero from no score and break ties by normalized username."""
     bob = create_user(db, "Bob", "bob@example.com", "test-hash")["_id"]
+    assert get_player_rank(db, player) is None
     assert get_player_progress(db, player) == {
         "games_played": 0,
         "total_bananas": 0,
@@ -63,6 +64,8 @@ def test_progress_and_ranking(db, player):
         {"username": "Ada", "personal_best": 80},
         {"username": "Bob", "personal_best": 80},
     ]
+    assert get_player_rank(db, player) == {"rank": 1, "personal_best": 80}
+    assert get_player_rank(db, bob) == {"rank": 2, "personal_best": 80}
     assert len(get_game_history(db, player, limit=1)) == 1
 
 

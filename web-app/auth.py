@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from data.errors import DataStoreError, DuplicateUserError
 from data.users import create_user, get_auth_user_by_email, get_auth_user_by_username
 from mongo import get_db
+from dashboard import dashboard
 
 auth = Blueprint("auth", __name__)
 
@@ -136,6 +137,11 @@ def login():
     session.clear()
     session["user_id"] = str(user["_id"])
     return redirect(url_for("auth.account"), code=303)
+
+
+auth.add_url_rule(
+    "/dashboard", view_func=login_required(dashboard), methods=["GET", "POST"]
+)
 
 
 @auth.get("/account")

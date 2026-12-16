@@ -63,22 +63,14 @@ function drawObstacle(scene, x, y, type) {
     return graphic;
 }
 
-function createObstacles(scene) {
+function createObstacles(scene, hazards) {
     scene.obstacles = scene.physics.add.staticGroup();
-
-    const positions = [
-        [330, 465],
-        [780, 465],
-        [1270, 445],
-        [1770, 465],
-        [2320, 435]
-    ];
 
     const types = ["rock", "stump", "bush"];
 
-    for (const [index, [x, y]] of positions.entries()) {
+    for (const [index, item] of hazards.entries()) {
         const obstacle = scene.add.rectangle(
-            x, y, 28, 30, 0x654321
+            item.x, item.y, item.w, item.h, 0x654321
         );
 
         obstacle.setAlpha(0);
@@ -87,9 +79,16 @@ function createObstacles(scene) {
         scene.physics.add.existing(obstacle, true);
         scene.obstacles.add(obstacle);
 
-        drawObstacle(
-            scene, x, y, types[index % types.length]
+        const graphic = drawObstacle(
+            scene, item.x, item.y, types[index % types.length]
         );
+
+        graphic.setPosition(
+            item.x - item.w / 2,
+            item.y - item.h / 2
+        );
+
+        graphic.setScale(item.w / 28, item.h / 30);
     }
 
     scene.physics.add.overlap(
