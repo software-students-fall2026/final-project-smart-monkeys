@@ -102,20 +102,6 @@ button:focus-visible {
     box-shadow: 0 4px 12px rgba(54, 91, 57, 0.08);
 }
 
-#game-container {
-    display: flex;
-    justify-content: center;
-    margin: 20px auto;
-    max-width: 100%;
-    overflow: hidden;
-}
-
-#game-container canvas {
-    max-width: 100%;
-    height: auto;
-    border-radius: 16px;
-}
-
 .site-footer {
     background-color: var(--light-sage);
     text-align: center;

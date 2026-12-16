@@ -18,20 +18,16 @@
     cursor: not-allowed;
 }
 
-.game-page .game-hud {
-    width: 100%;
-}
-
 #game-container {
     display: flex;
     justify-content: center;
     position: relative;
     width: 100%;
-    max-width: 960px;
     margin: 20px auto;
 }
 
 #game-container canvas {
+    display: block;
     border: 2px solid #333;
     border-radius: 8px;
     width: 100% !important;
@@ -148,4 +144,41 @@
 
 #microphone-status:empty {
     display: none;
+}
+
+@media (max-width: 600px) {
+    #game-container {
+        flex-direction: column;
+    }
+
+    #game-over-overlay {
+        position: static;
+        order: 1;
+        background-color: transparent;
+        margin-top: 12px;
+    }
+
+    .game-over-panel {
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+        padding: 18px;
+    }
+
+    .game-over-panel h2 {
+        font-size: 24px;
+    }
+
+    .game-over-panel h3 {
+        font-size: 22px;
+        margin: 12px 0;
+    }
+
+    .game-over-panel p {
+        font-size: 15px;
+    }
+
+    .game-over-actions {
+        margin-top: 12px;
+    }
 }

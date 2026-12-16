@@ -4,7 +4,7 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 20px;
-    max-width: 920px;
+    width: 100%;
     margin: 20px auto;
     padding: 18px 20px;
     background: #365b39;
@@ -35,7 +35,7 @@
 
 .hud-microphone {
     flex: 2;
-    min-width: 180px;
+    min-width: 0;
 }
 
 .volume-meter {
@@ -65,43 +65,22 @@
     color: #dce8cf;
 }
 
-body {
-    background-color: #f8f6e9;
-}
-
 @media (max-width: 600px) {
     .game-hud {
-        margin: 15px;
+        gap: 12px;
+        padding: 14px;
+        margin: 15px auto;
+    }
+
+    .hud-item {
+        min-width: 0;
     }
 
     .hud-microphone {
         flex-basis: 100%;
     }
-}
 
-.game-hud {
-    width: calc(100% - 32px);
-    max-width: 960px;
-    box-sizing: border-box;
-    margin: 20px auto;
-}
-
-#game-container {
-    width: calc(100% - 32px);
-    max-width: 960px;
-    margin: 20px auto;
-}
-
-#game-container canvas {
-    max-width: 100%;
-    height: auto !important;
-    box-sizing: border-box;
-}
-
-.hud-microphone {
-    min-width: 0;
-}
-
-h1 {
-    color: #365b39;
+    .hud-value {
+        font-size: 22px;
+    }
 }
