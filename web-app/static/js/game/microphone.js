@@ -18,6 +18,7 @@ const inputMethodSelect = document.getElementById("input-method");
 const controlInstructions = document.getElementById("control-instructions");
 
 const preferenceStatus = document.getElementById("preference-status");
+const microphoneStatus = document.getElementById("microphone-status");
 
 function applyInputMethod(method) {
     inputMethod = method;
@@ -40,13 +41,28 @@ function applyMicrophoneSensitivity(sensitivity) {
     updateVoiceState();
 }
 
-inputMethodSelect.addEventListener("change", () => {
-    applyInputMethod(inputMethodSelect.value);
-    inputMethodSelect.blur();
+inputMethodSelect.addEventListener("change", async () => {
+    inputMethodSelect.disabled = true;
+    micButton.disabled = true;
 
-    savePlayerPreferences({
-        preferred_input_method: inputMethod
-    });
+    try {
+        applyInputMethod(inputMethodSelect.value);
+        inputMethodSelect.blur();
+
+        microphoneStatus.textContent = "";
+
+        if (inputMethod === "keyboard") {
+            await stopMicrophone();
+            micButton.textContent = "Enable Microphone";
+        }
+
+        savePlayerPreferences({
+            preferred_input_method: inputMethod
+        });
+    } finally {
+        inputMethodSelect.disabled = false;
+        micButton.disabled = inputMethod === "keyboard";
+    }
 });
 
 sensitivitySlider.addEventListener("input", () => {
@@ -93,6 +109,12 @@ function getVoiceState() {
 }
 
 async function startMicrophone() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(
+            "Microphone access requires HTTPS or localhost and a supported browser."
+        );
+    }
+
     microphone = await navigator.mediaDevices.getUserMedia({
         audio: true
     });
@@ -138,24 +160,39 @@ async function startMicrophone() {
 
 async function stopMicrophone() {
     clearInterval(volumeInterval);
+    volumeInterval = null;
 
     if (microphone) {
         microphone.getTracks().forEach(track => track.stop());
         microphone = null;
     }
 
-    if (audioContext) {
-        await audioContext.close();
-        audioContext = null;
-    }
-
     volumeLevel = 0;
     currentVoiceState = "idle";
     volumeDisplay.textContent = "0";
+
+    if (audioContext) {
+        const context = audioContext;
+        audioContext = null;
+
+        try {
+            if (context.state !== "closed") {
+                await context.close();
+            }
+        } catch (error) {
+            console.warn("Could not close audio context:", error.message);
+        }
+    }
 }
 
 micButton.addEventListener("click", async () => {
+    if (inputMethod !== "voice" || micButton.disabled) {
+        return;
+    }
+
     micButton.disabled = true;
+    inputMethodSelect.disabled = true;
+    microphoneStatus.textContent = "";
 
     try {
         if (microphone) {
@@ -168,9 +205,23 @@ micButton.addEventListener("click", async () => {
     } catch (error) {
         await stopMicrophone();
         micButton.textContent = "Enable Microphone";
-        alert("Microphone error: " + error.message);
+
+        if (error.name === "NotAllowedError") {
+            microphoneStatus.textContent =
+                "Microphone access denied. Allow access in your browser settings.";
+        } else if (error.name === "NotFoundError") {
+            microphoneStatus.textContent =
+                "No microphone found. Connect a microphone or use keyboard mode.";
+        } else if (error.name === "NotReadableError") {
+            microphoneStatus.textContent =
+                "Unable to access the microphone. Check your device settings.";
+        } else {
+            microphoneStatus.textContent =
+                "Microphone unavailable: " + error.message;
+        }
     } finally {
-        micButton.disabled = false;
+        inputMethodSelect.disabled = false;
+        micButton.disabled = inputMethod === "keyboard";
     }
 });
 
@@ -220,6 +271,7 @@ async function loadPlayerPreferences() {
     } finally {
         inputMethodSelect.disabled = false;
         sensitivitySlider.disabled = inputMethod === "keyboard";
+        micButton.disabled = inputMethod === "keyboard";
     }
 }
 

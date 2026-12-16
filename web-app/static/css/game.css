@@ -139,3 +139,13 @@
     font: inherit;
     cursor: pointer;
 }
+
+#microphone-status {
+    color: #b42318;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+#microphone-status:empty {
+    display: none;
+}

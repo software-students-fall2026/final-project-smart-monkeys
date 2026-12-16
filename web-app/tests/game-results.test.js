@@ -283,3 +283,148 @@ test("restarting with unconfirmed results requires confirmation", async () => {
     assert.equal(restarts, 1);
     assert.equal(listeners.size, 0);
 });
+
+async function microphoneGame(method = "voice", permissionError = null) {
+    const elements = {};
+    const handlers = {};
+    let stoppedTracks = 0;
+    let closedContexts = 0;
+    let microphoneRequests = 0;
+
+    const element = id => elements[id] ??= {
+        disabled: false,
+        textContent: "",
+        value: "",
+        blur() {},
+        addEventListener(name, handler) {
+            handlers[id + ":" + name] = handler;
+        }
+    };
+
+    const context = vm.createContext({
+        document: { getElementById: element },
+        console: { warn() {} },
+
+        navigator: {
+            mediaDevices: {
+                async getUserMedia() {
+                    microphoneRequests++;
+
+                    if (permissionError) {
+                        throw permissionError;
+                    }
+
+                    return {
+                        getTracks: () => [{
+                            stop() { stoppedTracks++; }
+                        }]
+                    };
+                }
+            }
+        },
+
+        AudioContext: function () {
+            this.resume = async () => {};
+            this.close = async () => { closedContexts++; };
+            this.createMediaStreamSource = () => ({
+                connect() {}
+            });
+            this.createAnalyser = () => ({ fftSize: 32 });
+        },
+
+        setInterval: () => 1,
+        clearInterval() {},
+
+        async fetch() {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    preferred_input_method: method,
+                    microphone_sensitivity: 50
+                })
+            };
+        }
+    });
+
+    const src = path.join(
+        __dirname, "../static/js/game/microphone.js"
+    );
+
+    vm.runInContext(fs.readFileSync(src, "utf8"), context);
+    await settle();
+
+    return {
+        element,
+        context,
+        handlers,
+        stoppedTracks: () => stoppedTracks,
+        closedContexts: () => closedContexts,
+        microphoneRequests: () => microphoneRequests
+    };
+}
+
+test("saved keyboard mode disables microphone access", async () => {
+    const { element, handlers, microphoneRequests } =
+        await microphoneGame("keyboard");
+
+    assert.equal(element("mic-button").disabled, true);
+    assert.equal(element("sensitivity-slider").disabled, true);
+
+    await handlers["mic-button:click"]();
+
+    assert.equal(microphoneRequests(), 0);
+});
+
+test("switching to keyboard releases microphone resources", async () => {
+    const {
+        element, handlers, stoppedTracks,
+        closedContexts, microphoneRequests, context
+    } = await microphoneGame();
+
+    await handlers["mic-button:click"]();
+
+    assert.equal(microphoneRequests(), 1);
+    assert.equal(
+        element("mic-button").textContent,
+        "Disable Microphone"
+    );
+
+    element("input-method").value = "keyboard";
+    await handlers["input-method:change"]();
+
+    assert.equal(stoppedTracks(), 1);
+    assert.equal(closedContexts(), 1);
+    assert.equal(element("volume").textContent, "0");
+    assert.equal(context.getVoiceState(), "idle");
+    assert.equal(element("mic-button").disabled, true);
+
+    element("input-method").value = "voice";
+    await handlers["input-method:change"]();
+
+    assert.equal(element("mic-button").disabled, false);
+    assert.equal(microphoneRequests(), 1);
+});
+
+test("denied microphone permission displays an inline error", async () => {
+    const error = new Error("Permission denied");
+    error.name = "NotAllowedError";
+
+    const { element, handlers } =
+        await microphoneGame("voice", error);
+
+    await handlers["mic-button:click"]();
+
+    assert.match(
+        element("microphone-status").textContent,
+        /Microphone access denied/
+    );
+
+    assert.equal(element("mic-button").disabled, false);
+    assert.equal(element("input-method").disabled, false);
+
+    element("input-method").value = "keyboard";
+    await handlers["input-method:change"]();
+
+    assert.equal(element("microphone-status").textContent, "");
+});
