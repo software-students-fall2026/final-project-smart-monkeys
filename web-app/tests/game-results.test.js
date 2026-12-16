@@ -26,10 +26,20 @@ function game(...responses) {
     const calls = [];
     const elements = {};
     const hudUpdates = [];
+    const listeners = new Set();
     const element = id => elements[id] ??= {};
 
     const context = vm.createContext({
         console: { warn() {} },
+        window: {
+            addEventListener(name, handler) {
+                if (name === "beforeunload") listeners.add(handler);
+            },
+            removeEventListener(name, handler) {
+                if (name === "beforeunload") listeners.delete(handler);
+            },
+            confirm: () => true
+        },
         document: { getElementById: element },
         updateGameHUD: data => hudUpdates.push(data),
         async fetch(url, options) {
@@ -53,7 +63,7 @@ function game(...responses) {
         monkeySprite: { anims: { pause() {}, resume() {} } }
     };
 
-    return { context, scene, calls, element, hudUpdates };
+    return { context, scene, calls, element, hudUpdates, listeners };
 }
 
 function settle() {
@@ -151,4 +161,125 @@ test("invalid result responses cannot award XP", async () => {
     await settle();
     assert.doesNotMatch(element("result-status").textContent, /XP earned/);
     assert.equal(element("retry-result-button").hidden, false);
+});
+
+test("crossing the finish line works on land and in the air", () => {
+    const outcomes = [];
+    const context = vm.createContext({
+        Phaser: {
+            AUTO: 0,
+            Game: function () {},
+            Input: {
+                Keyboard: { JustDown: () => false }
+            }
+        },
+        inputMethod: "keyboard",
+        getVoiceState: () => "idle",
+        updateMonkeyAnimation() {},
+        updateEnvironment() {},
+        endGame: (scene, reason, completed = false) => {
+            outcomes.push(completed);
+        }
+    });
+
+    const src = path.join(__dirname, "../static/js/game/main.js");
+    vm.runInContext(fs.readFileSync(src, "utf8"), context);
+
+    const scene = {
+        levelReady: true,
+        gameEnded: false,
+        gamePaused: false,
+        inputMethod: "keyboard",
+        wasLoud: false,
+        jumpRequestedAt: null,
+        generatedLevel: { finish_x: 2300 },
+        cursors: { space: {}, right: { isDown: true } },
+        player: {
+            x: 2305,
+            y: 430,
+            body: {
+                blocked: { down: true },
+                setVelocityX() {}
+            }
+        }
+    };
+
+    context.update.call(scene, 0);
+    assert.deepEqual(outcomes, [true]);
+
+    scene.player.body.blocked.down = false;
+    scene.player.y = 350;
+    context.update.call(scene, 16);
+    assert.deepEqual(outcomes, [true, true]);
+
+    scene.player.x = 2200;
+    context.update.call(scene, 32);
+    assert.deepEqual(outcomes, [true, true]);
+
+    scene.player.y = 600;
+    context.update.call(scene, 48);
+    assert.deepEqual(outcomes, [true, true, false]);
+});
+
+test("navigation is protected only after starting a game", () => {
+    const { context, scene, element, listeners } = game();
+
+    context.setupLifecycle(scene, false);
+    assert.equal(listeners.size, 0);
+
+    element("restart-button").onclick();
+    assert.equal(listeners.size, 1);
+
+    context.pauseGame(scene);
+    assert.equal(listeners.size, 1);
+
+    context.resumeGame(scene);
+    assert.equal(listeners.size, 1);
+
+    scene.runId = null;
+    context.endGame(scene, "Fall");
+    assert.equal(listeners.size, 0);
+});
+
+test("navigation remains protected until results are saved", async () => {
+    const { context, scene, element, listeners } =
+        game([503], [200, saved]);
+
+    context.setupLifecycle(scene, true);
+    context.endGame(scene, "Fall");
+
+    assert.equal(listeners.size, 1);
+    await settle();
+
+    assert.equal(listeners.size, 1);
+
+    await element("retry-result-button").onclick();
+    assert.equal(listeners.size, 0);
+});
+
+test("restarting with unconfirmed results requires confirmation", async () => {
+    const { context, scene, element, listeners } = game([503]);
+
+    let restarts = 0;
+    scene.scene = {
+        restart() {
+            restarts++;
+        }
+    };
+
+    context.setupLifecycle(scene, true);
+    context.endGame(scene, "Fall");
+    await settle();
+
+    context.window.confirm = () => false;
+    element("restart-button").onclick();
+
+    assert.equal(restarts, 0);
+    assert.equal(listeners.size, 1);
+
+    context.window.confirm = () => true;
+    element("restart-button").onclick();
+
+    assert.equal(restarts, 1);
+    assert.equal(listeners.size, 0);
 });
