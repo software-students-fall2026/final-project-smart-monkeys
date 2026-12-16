@@ -5,7 +5,7 @@ import random
 
 WORLD_WIDTH = 2600
 PLATFORM_HEIGHT = 60
-RULES_VERSION = "2"
+RULES_VERSION = "3"
 
 # Current Phaser gameplay physics.
 GRAVITY = 800
@@ -90,6 +90,10 @@ def _generate_bananas(
             # provide separation from hazards and platform edges.
             offset = direction * (platform["w"] // 4)
             jitter = rng.randint(-10, 10)
+
+            # Keep the first banana away from the player's spawn position.
+            if platform_index == 1 and banana_index == 1:
+                offset += 40
 
             bananas.append(
                 {
