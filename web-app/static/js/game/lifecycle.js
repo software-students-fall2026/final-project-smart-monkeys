@@ -46,25 +46,14 @@ function pauseGame(scene, starting = false) {
 
     document.getElementById("pause-button").disabled = true;
 
-    if (starting) {
-        showOverlay(
-            scene,
-            "MONKEY MAYHEM",
-            "Collect bananas and avoid obstacles!",
-            "Start Game",
-            () => resumeGame(scene),
-            false
-        );
-    } else {
-        showOverlay(
-            scene,
-            "GAME PAUSED",
-            "Take your time!",
-            "Resume Game",
-            () => resumeGame(scene),
-            true
-        );
-    }
+    showOverlay(
+        scene,
+        starting ? "MONKEY MAYHEM" : "GAME PAUSED",
+        starting ? "Collect bananas and avoid obstacles!" : "Take your time!",
+        starting ? "Start Game" : "Resume Game",
+        () => resumeGame(scene),
+        !starting
+    );
 }
 
 function resumeGame(scene) {
