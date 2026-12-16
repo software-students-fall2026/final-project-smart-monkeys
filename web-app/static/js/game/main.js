@@ -206,10 +206,7 @@ function update(time) {
         return;
     }
 
-    if (
-        this.player.x >= this.generatedLevel.finish_x &&
-        body.blocked.down
-    ) {
+    if (this.player.x >= this.generatedLevel.finish_x) {
         endGame(this, "You reached the end of the jungle!", true);
         return;
     }

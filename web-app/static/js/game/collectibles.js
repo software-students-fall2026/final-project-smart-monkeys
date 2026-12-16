@@ -1,7 +1,7 @@
 function preloadCollectibles(scene) {
     scene.load.image(
         "banana",
-        "assets/collectibles/Banana.png"
+        "/static/assets/collectibles/Banana.png"
     );
 }
 

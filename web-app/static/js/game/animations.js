@@ -9,7 +9,7 @@ function preloadMonkeyAnimations(scene) {
         for (let i = 1; i <= animation.frames; i++) {
             scene.load.image(
                 `monkey-${animation.name}-${i}`,
-                `assets/characters/${animation.folder}/${animation.folder}${i}.png`
+                `/static/assets/characters/${animation.folder}/${animation.folder}${i}.png`
             );
         }
     });

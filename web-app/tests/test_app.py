@@ -12,15 +12,47 @@ def test_health_check(app):
     assert response.get_json() == {"status": "ok"}
 
 
-def test_home_redirects_to_game_preview(app):
-    """Follow the home redirect to verify that the preview is served."""
+def test_home_displays_landing_page(app):
+    """The homepage introduces the game and links to gameplay."""
+    response = app.test_client().get("/")
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    assert b"Welcome to Monkey Mayhem!" in response.data
+    assert b'href="/play"' in response.data
+    assert b"Create Account" in response.data
+
+
+def test_play_displays_game_with_navigation(app):
+    """The gameplay route includes navigation and the game scripts."""
+    response = app.test_client().get("/play")
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    assert b'id="game-container"' in response.data
+    assert b'href="/leaderboard"' in response.data
+    assert b"/static/js/game/main.js" in response.data
+
+
+def test_legacy_preview_redirects_to_play(app):
+    """Previously shared gameplay URLs remain functional."""
     client = app.test_client()
-    response = client.get("/")
+    response = client.get("/static/game-preview.html")
     assert response.status_code == 302
-    assert response.location == "/static/game-preview.html"
-    with client.get(response.location) as preview:
-        assert preview.status_code == 200
-        assert preview.mimetype == "text/html"
+    assert response.location == "/play"
+    assert client.get(response.location).status_code == 200
+
+
+def test_signed_in_home_displays_dashboard_link(app):
+    """Signed-in players can navigate to their dashboard."""
+    client = app.test_client()
+
+    with client.session_transaction() as session:
+        session["user_id"] = "507f1f77bcf86cd799439011"
+
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"My Dashboard" in response.data
+    assert b"Log out" in response.data
+    assert b"Create Account" not in response.data
 
 
 def test_environment_overrides_dotenv(monkeypatch):

@@ -5,7 +5,7 @@ import secrets
 from pathlib import Path
 
 from dotenv import dotenv_values
-from flask import Flask, redirect, url_for
+from flask import Flask, redirect, render_template, url_for
 from rankings import rankings
 
 import results
@@ -50,7 +50,18 @@ def create_app(test_config=None):
 
     @app.get("/")
     def index():
-        return redirect(url_for("static", filename="game-preview.html"))
+        """Display the Monkey Mayhem homepage."""
+        return render_template("home.html"), 200, {"Cache-Control": "no-store"}
+
+    @app.get("/play")
+    def play():
+        """Display the game with the shared website navigation."""
+        return render_template("play.html"), 200, {"Cache-Control": "no-store"}
+
+    @app.get("/static/game-preview.html")
+    def legacy_game_preview():
+        """Keep previously shared gameplay links working."""
+        return redirect(url_for("play"))
 
     app.register_blueprint(rankings)
 

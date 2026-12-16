@@ -102,20 +102,6 @@ button:focus-visible {
     box-shadow: 0 4px 12px rgba(54, 91, 57, 0.08);
 }
 
-#game-container {
-    display: flex;
-    justify-content: center;
-    margin: 20px auto;
-    max-width: 100%;
-    overflow: hidden;
-}
-
-#game-container canvas {
-    max-width: 100%;
-    height: auto;
-    border-radius: 16px;
-}
-
 .site-footer {
     background-color: var(--light-sage);
     text-align: center;
@@ -480,4 +466,66 @@ button:focus-visible {
     border: 1px solid var(--sage);
     border-radius: 10px;
     font: inherit;
+}
+
+/* Account page actions */
+
+.account-actions {
+    display: grid;
+    gap: 12px;
+}
+
+.account-actions .btn {
+    display: block;
+    text-align: center;
+    border: 2px solid var(--forest);
+}
+
+.account-actions .account-secondary {
+    background-color: var(--white);
+    color: var(--forest);
+}
+
+.account-actions .account-secondary:hover {
+    background-color: var(--light-sage);
+}
+
+/* Homepage */
+
+.home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.home-actions .btn {
+    display: inline-block;
+    text-align: center;
+}
+
+.home-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.home-controls article {
+    background-color: var(--cream);
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.home-controls h3 {
+    margin-top: 0;
+}
+
+@media (max-width: 650px) {
+    .home-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .home-actions .btn {
+        width: 100%;
+    }
 }

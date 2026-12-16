@@ -1,6 +1,29 @@
+function warnBeforeLeaving(event) {
+    event.preventDefault();
+    event.returnValue = true;
+}
+
+function updateNavigationProtection(scene) {
+    const unfinishedGame = scene.hasStarted && !scene.gameEnded;
+
+    const unsavedResult =
+        scene.resultSaveState === "saving" ||
+        scene.resultSaveState === "unconfirmed";
+
+    if (unfinishedGame || unsavedResult) {
+        window.addEventListener("beforeunload", warnBeforeLeaving);
+    } else {
+        window.removeEventListener("beforeunload", warnBeforeLeaving);
+    }
+}
+
 function setupLifecycle(scene, autoStart) {
     scene.gameEnded = false;
     scene.gamePaused = false;
+    scene.hasStarted = false;
+    scene.resultSaveState = "idle";
+
+    updateNavigationProtection(scene);
 
     const pauseButton = document.getElementById("pause-button");
 
@@ -65,6 +88,9 @@ function pauseGame(scene, starting = false) {
 
 function resumeGame(scene) {
     scene.gamePaused = false;
+    scene.hasStarted = true;
+
+    updateNavigationProtection(scene);
     scene.physics.resume();
     scene.monkeySprite.anims.resume();
 
@@ -78,6 +104,8 @@ function saveFinishedRun(scene) {
     const retryButton = document.getElementById("retry-result-button");
 
     if (!scene.runId) {
+        scene.resultSaveState = "guest";
+        updateNavigationProtection(scene);
         status.textContent =
             "Guest game - progress is not saved.";
         return;
@@ -94,6 +122,8 @@ function saveFinishedRun(scene) {
         }
 
         saving = true;
+        scene.resultSaveState = "saving";
+        updateNavigationProtection(scene);
 
         restartButton.disabled = true;
         retryButton.hidden = true;
@@ -123,8 +153,10 @@ function saveFinishedRun(scene) {
             status.textContent =
                 "XP earned: " + result.xp_awarded;
 
+            scene.resultSaveState = "saved";
             restartButton.textContent = "Play Again";
         } catch (error) {
+            scene.resultSaveState = "unconfirmed";
             console.warn("Could not save results:", error.message);
 
             const canRetry =
@@ -135,7 +167,7 @@ function saveFinishedRun(scene) {
 
             if (error.status === 401) {
                 status.textContent =
-                    "Session expired. Your progress was not saved.";
+                    "Session expired. Unable to confirm saved progress.";
             } else if (canRetry) {
                 status.textContent =
                     "Unable to confirm saved progress. Please retry.";
@@ -143,13 +175,15 @@ function saveFinishedRun(scene) {
                 retryButton.hidden = false;
             } else {
                 status.textContent =
-                    "Unable to save this run. Start a new game.";
+                    "Unable to confirm saved progress. Start a new game.";
             }
 
-            restartButton.textContent = "Play Again (unsaved)";
+            restartButton.textContent = "Play Again";
         } finally {
             saving = false;
             restartButton.disabled = false;
+
+            updateNavigationProtection(scene);
         }
     }
 
@@ -177,6 +211,19 @@ function endGame(scene, reason, completed = false) {
         reason,
         "Play Again",
         () => {
+            if (scene.resultSaveState === "unconfirmed") {
+                const confirmed = window.confirm(
+                    "Your result has not been confirmed as saved. " +
+                    "Start a new game anyway?"
+                );
+
+                if (!confirmed) {
+                    return;
+                }
+            }
+
+            window.removeEventListener("beforeunload", warnBeforeLeaving);
+
             document.getElementById("game-over-overlay").hidden = true;
             scene.scene.restart({ autoStart: true });
         },

@@ -52,3 +52,13 @@ def test_banana_generation_is_deterministic():
     second = generate_level(42)
 
     assert first["bananas"] == second["bananas"]
+
+
+@pytest.mark.parametrize("seed", range(100))
+def test_bananas_are_away_from_spawn(seed):
+    """Players must move before collecting their first banana."""
+    level = generate_level(seed)
+    spawn_x = level["spawn"]["x"]
+
+    for banana in level["bananas"]:
+        assert banana["x"] - spawn_x >= 60

@@ -26,7 +26,7 @@ def test_level_structure():
     level = generate_level(42)
 
     assert level["seed"] == 42
-    assert level["rules_version"] == "2"
+    assert level["rules_version"] == "3"
     assert isinstance(level["level_id"], str)
     assert level["width"] == 2600
     assert len(level["platforms"]) == 5

@@ -1,17 +1,17 @@
 function preloadEnvironment(scene) {
     scene.load.image(
         "jungle",
-        "assets/backgrounds/JungleBackground.png"
+        "/static/assets/backgrounds/JungleBackground.png"
     );
 
     scene.load.image(
         "clouds",
-        "assets/backgrounds/Clouds.png"
+        "/static/assets/backgrounds/Clouds.png"
     );
 
     scene.load.image(
         "island",
-        "assets/platforms/BigIsland.png"
+        "/static/assets/platforms/BigIsland.png"
     );
 }
 
