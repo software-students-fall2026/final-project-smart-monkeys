@@ -1,23 +1,3 @@
-## AI Usage and Human Supervision
-
-AI tools were used as development assistants, primarily to support debugging, troubleshoot errors, evaluate implementation approaches, and suggest targeted code improvements.
-
-All suggested changes were evaluated by the developer before being incorporated into the project. Implementation decisions remained under human control.
-
-### Verification and Supervision
-
-- Developers reviewed suggested changes against the existing codebase and project requirements.
-- Python and JavaScript tests were used to validate functionality.
-- Docker and browser testing were used to verify integration.
-- Team members reviewed pull requests and identified potential conflicts or duplicated functionality.
-- Final approval and merging remained the responsibility of human team members.
-
-### Example: Game Engine Integration (PR #85)
-
-During integration, a teammate identified a duplicated Flask API endpoint. The implementation was revised to reuse the existing endpoint, remove redundant tests, and preserve generated banana IDs.
-
-The revised implementation passed automated tests and was reviewed and merged through the team's established GitHub workflow.
-
 # Development Decision Log and Human Supervision
 
 ## Overview
