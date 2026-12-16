@@ -481,3 +481,25 @@ button:focus-visible {
     border-radius: 10px;
     font: inherit;
 }
+
+/* Account page actions */
+
+.account-actions {
+    display: grid;
+    gap: 12px;
+}
+
+.account-actions .btn {
+    display: block;
+    text-align: center;
+    border: 2px solid var(--forest);
+}
+
+.account-actions .account-secondary {
+    background-color: var(--white);
+    color: var(--forest);
+}
+
+.account-actions .account-secondary:hover {
+    background-color: var(--light-sage);
+}
