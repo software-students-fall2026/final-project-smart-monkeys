@@ -17,18 +17,18 @@ function createCollectibles(scene, bananas) {
     scene.bananas = scene.physics.add.staticGroup();
 
     for (const item of bananas) {
-        const banana = scene.bananas.create(
-            item.x,
-            item.y,
-            "banana"
-        );
+    const banana = scene.bananas.create(
+        item.x,
+        item.y,
+        "banana"
+    );
 
-        // Preserve the original banana ID from the game engine.
-        banana.bananaId = item.id;
+    // Preserve the original banana ID from the game engine.
+    banana.bananaId = item.id;
 
-        banana.setDisplaySize(item.w, item.h);
-        banana.refreshBody();
-    }
+    banana.setDisplaySize(item.w, item.h);
+    banana.refreshBody();
+}
 
     scene.physics.add.overlap(
         scene.player,
@@ -40,7 +40,7 @@ function createCollectibles(scene, bananas) {
 }
 
 function collectBanana(player, banana) {
-    if (this.gameEnded || !banana.active) {
+    if (this.gameEnded || this.gamePaused || !banana.active) {
         return;
     }
     this.collectedBananaIds.push(banana.bananaId);

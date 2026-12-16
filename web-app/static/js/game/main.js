@@ -31,38 +31,63 @@ function createPlatform(scene, x, y, width, height) {
 
 function preload() {
     this.levelReady = false;
+    this.runId = null;
+    this.generatedLevel = null;
 
     preloadMonkeyAnimations(this);
     preloadEnvironment(this);
     preloadCollectibles(this);
 }
 
-function create(data = {}) {
-    document.getElementById("pause-button").disabled = true;
-    const start = async () => {
-        const button = document.getElementById("restart-button");
-        button.disabled = true;
-        button.textContent = "Loading…";
-        let run;
-        try {
-            run = await openGameRun();
-            if (!isValidLevel(run.level)) throw new Error("Invalid level");
-        } catch {
-            showOverlay(this, "LEVEL UNAVAILABLE", "Unable to load the generated level.",
-                "Try Again", start, false);
-            return;
-        }
-        this.runId = run.runId;
-        initializeLevel.call(this, run.level);
-    };
+function showLevelLoadError(scene) {
+    scene.levelReady = false;
 
-    showOverlay(this, "MONKEY MAYHEM", "Collect bananas and avoid obstacles!",
-        "Start Game", start, false);
-    if (data.autoStart) start();
+    document.getElementById("pause-button").disabled = true;
+    document.getElementById("restart-button").disabled = false;
+
+    showOverlay(
+        scene,
+        "LEVEL UNAVAILABLE",
+        "Unable to load the generated level. Please try again.",
+        "Try Again",
+        () => {
+            scene.scene.restart({ autoStart: false });
+        },
+        false
+    );
 }
 
-function initializeLevel(level) {
+async function create(data = {}) {
+    document.getElementById("pause-button").disabled = true;
+
+    showOverlay(
+        this,
+        "MONKEY MAYHEM",
+        "Loading level...",
+        "Loading...",
+        () => {},
+        false
+    );
+
+    const restartButton = document.getElementById("restart-button");
+    restartButton.disabled = true;
+
+    let run;
+
+    try {
+        run = await requestGameRun();
+    } catch (error) {
+        console.warn("Could not start game:", error.message);
+        showLevelLoadError(this);
+        return;
+    }
+
+    const level = run.level;
+
+    this.runId = run.run_id;
     this.generatedLevel = level;
+
+    restartButton.disabled = false;
 
     createEnvironment(this);
 
@@ -112,7 +137,7 @@ function initializeLevel(level) {
     this.inputMethod = inputMethod;
     this.jumpRequestedAt = null;
 
-    setupLifecycle(this);
+    setupLifecycle(this, data.autoStart);
 
     this.levelReady = true;
 }
