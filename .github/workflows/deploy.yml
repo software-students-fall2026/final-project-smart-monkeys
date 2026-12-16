@@ -1,0 +1,111 @@
+name: Deploy to DigitalOcean
+
+on:
+  workflow_call:
+    secrets:
+      DO_DEPLOY_SSH_KEY:
+        required: true
+      DO_KNOWN_HOSTS:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    concurrency:
+      group: monkey-mayhem-production
+      cancel-in-progress: false
+      queue: max
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HUB_USER: ${{ vars.DOCKERHUB_USERNAME }}
+      DEPLOY_HOST: ${{ vars.DO_DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DO_DEPLOY_USER }}
+
+    steps:
+      - name: Check whether commit is current
+        id: current
+        run: |
+          current_sha=$(gh api \
+            "repos/$GITHUB_REPOSITORY/git/ref/heads/main" \
+            --jq '.object.sha')
+
+          if [ "$current_sha" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping outdated commit."
+          fi
+
+      - name: Wait for matching subsystem images
+        if: steps.current.outputs.deploy == 'true'
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker manifest inspect \
+              "$HUB_USER/monkey-mayhem-web-app:$GITHUB_SHA" >/dev/null 2>&1 &&
+              docker manifest inspect \
+              "$HUB_USER/monkey-mayhem-game-engine:$GITHUB_SHA" >/dev/null 2>&1; then
+              echo "Both subsystem images are available."
+              exit 0
+            fi
+
+            echo "Waiting for both subsystem images..."
+            sleep 10
+          done
+
+          echo "::error::Matching subsystem images were not published."
+          exit 1
+
+      - name: Configure SSH
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DO_DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DO_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+
+          chmod 600 ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy matching images
+        if: steps.current.outputs.deploy == 'true'
+        run: |
+          current_sha=$(gh api \
+            "repos/$GITHUB_REPOSITORY/git/ref/heads/main" \
+            --jq '.object.sha')
+
+          if [ "$current_sha" != "$GITHUB_SHA" ]; then
+            echo "Skipping outdated commit."
+            exit 0
+          fi
+
+          printf '%s\n' "$GITHUB_SHA" | ssh -T \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=3 \
+            -i ~/.ssh/deploy_key \
+            "$DEPLOY_USER@$DEPLOY_HOST"
+
+      - name: Verify public application
+        if: steps.current.outputs.deploy == 'true'
+        run: |
+          curl -fsS --max-time 15 "https://$DEPLOY_HOST/health"
+          echo
+          curl -fsS --max-time 15 "https://$DEPLOY_HOST/ready"
+          echo
+
+      - name: Remove temporary SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
