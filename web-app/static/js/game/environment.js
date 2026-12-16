@@ -24,7 +24,8 @@ function createEnvironment(scene) {
     scene.jungle.setScrollFactor(0);
     scene.jungle.setTileScale(0.35);
     scene.jungle.setDepth(-20);
-    scene.jungle.setAlpha(0.55);
+    scene.jungle.setAlpha(0.40);
+    scene.jungle.setTint(0xe5ffd0);
 
     scene.clouds = scene.add.tileSprite(
         0, 0, 960, 220, "clouds"
@@ -34,7 +35,7 @@ function createEnvironment(scene) {
     scene.clouds.setScrollFactor(0);
     scene.clouds.setTileScale(0.5);
     scene.clouds.setDepth(-10);
-    scene.clouds.setAlpha(0.20);
+    scene.clouds.setAlpha(0.12);
 }
 
 function updateEnvironment(scene) {
