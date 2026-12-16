@@ -185,6 +185,8 @@
         Speak to walk and speak louder to jump!
     </p>
 
+    <p id="preference-status" aria-live="polite"></p>
+
     <div id="game-container">
         <div id="game-over-overlay" hidden>
             <div class="game-over-panel">
@@ -195,6 +197,11 @@
                 <h3 id="final-score"></h3>
 
                 <p id="final-bananas"></p>
+                <p id="result-status" aria-live="polite"></p>
+
+                <button id="retry-result-button" type="button" hidden>
+                    Retry Save
+                </button>
 
                 <button id="restart-button">Play Again</button>
             </div>
@@ -210,6 +217,7 @@
     <script src="js/game/obstacles.js"></script>
     <script src="js/game/lifecycle.js"></script>
     <script src="js/game/level.js"></script>
+    <script src="js/game/api.js"></script>
     <script src="js/game/main.js"></script>
 </body>
 </html>

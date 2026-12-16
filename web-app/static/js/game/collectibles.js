@@ -40,7 +40,7 @@ function createCollectibles(scene, bananas) {
 }
 
 function collectBanana(player, banana) {
-    if (!banana.active) {
+    if (this.gameEnded || this.gamePaused || !banana.active) {
         return;
     }
     this.collectedBananaIds.push(banana.bananaId);
