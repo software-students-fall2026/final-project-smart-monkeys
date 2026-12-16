@@ -1,0 +1,154 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const runId = "0123456789abcdef01234567";
+const saved = {
+    run_id: runId,
+    result: { score: 10, bananas_collected: 1, xp_awarded: 10 }
+};
+
+const level = {
+    level_id: "level-2-42",
+    rules_version: "2",
+    seed: 42,
+    width: 800,
+    finish_x: 700,
+    spawn: { x: 100, y: 456 },
+    platforms: [{ id: "platform-1", x: 400, y: 510, w: 780, h: 60 }],
+    hazards: [],
+    bananas: [{ id: "b1", x: 200, y: 456, w: 28, h: 28 }]
+};
+
+function game(...responses) {
+    const calls = [];
+    const elements = {};
+    const hudUpdates = [];
+    const element = id => elements[id] ??= {};
+
+    const context = vm.createContext({
+        console: { warn() {} },
+        document: { getElementById: element },
+        updateGameHUD: data => hudUpdates.push(data),
+        async fetch(url, options) {
+            calls.push({ url, ...options });
+            const [status, body] = responses.shift();
+            if (!status) throw new Error("Offline");
+            return { status, ok: status >= 200 && status < 300, json: async () => body };
+        }
+    });
+
+    for (const file of ["level", "api", "lifecycle"]) {
+        const src = path.join(__dirname, "../static/js/game", file + ".js");
+        vm.runInContext(fs.readFileSync(src, "utf8"), context);
+    }
+
+    const scene = {
+        runId, collectedBananaIds: ["b1"], score: 999, bananasCollected: 1,
+        gameEnded: false, gamePaused: false,
+        player: { body: { stop() {} } },
+        physics: { pause() {}, resume() {} },
+        monkeySprite: { anims: { pause() {}, resume() {} } }
+    };
+
+    return { context, scene, calls, element, hudUpdates };
+}
+
+function settle() {
+    return new Promise(resolve => setImmediate(resolve));
+}
+
+test("create an authenticated game session", async () => {
+    const { context, calls } = game([201, { run_id: runId, level }]);
+    const run = await context.requestGameRun();
+    assert.equal(run.run_id, runId);
+    assert.equal(run.level, level);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "/api/runs");
+    assert.equal(calls[0].method, "POST");
+});
+
+test("only unauthenticated players use guest levels", async () => {
+    const { context, scene, calls, element } = game([503], [401], [200, level]);
+    await assert.rejects(context.requestGameRun());
+    const run = await context.requestGameRun();
+    assert.equal(run.run_id, null);
+    assert.equal(run.level, level);
+    scene.runId = run.run_id;
+    context.endGame(scene, "Fall");
+    assert.deepEqual(calls.map(c => c.url), ["/api/runs", "/api/runs", "/api/levels"]);
+    assert.match(element("result-status").textContent, /Guest/);
+});
+
+test("game remains paused until Start Game is clicked", () => {
+    const { context, scene, element } = game();
+    context.setupLifecycle(scene, false);
+    assert.equal(scene.gamePaused, true);
+    assert.equal(element("restart-button").textContent, "Start Game");
+    element("restart-button").onclick();
+    assert.equal(scene.gamePaused, false);
+    assert.equal(element("game-over-overlay").hidden, true);
+});
+
+for (const completed of [true, false]) {
+    test("submit results once, completed=" + completed, async () => {
+        const { context, scene, calls, element, hudUpdates } = game([200, saved]);
+        context.endGame(scene, "End", completed);
+        assert.equal(element("restart-button").disabled, true);
+        context.endGame(scene, "Duplicate");
+        await settle();
+
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].url, "/api/runs/" + runId + "/result");
+        assert.deepEqual(JSON.parse(calls[0].body), { banana_ids: ["b1"] });
+        assert.equal(scene.score, 10);
+        assert.equal(scene.bananasCollected, 1);
+        assert.equal(hudUpdates[0].score, 10);
+        assert.equal(hudUpdates[0].bananas, 1);
+        assert.equal(element("final-score").textContent, "Score: 10");
+        assert.match(element("result-status").textContent, /XP earned: 10/);
+        assert.equal(element("restart-button").disabled, false);
+        assert.equal(element("overlay-title").textContent, completed ? "LEVEL COMPLETE" : "GAME OVER");
+    });
+}
+
+test("retry preserves the original run and pickups", async () => {
+    const { context, scene, calls, element } = game([0], [503], [200, saved]);
+    context.endGame(scene, "Fall");
+    await settle();
+
+    scene.collectedBananaIds.push("late");
+    const retry = element("retry-result-button");
+    assert.equal(retry.hidden, false);
+    await retry.onclick();
+    assert.equal(retry.hidden, false);
+    await retry.onclick();
+
+    assert.equal(calls.length, 3);
+    assert.ok(calls.every(c => c.url === calls[0].url && c.body === calls[0].body));
+    assert.equal(retry.hidden, true);
+    assert.match(element("result-status").textContent, /XP earned: 10/);
+});
+
+test("expired sessions and rejected results do not display XP", async () => {
+    for (const status of [401, 400, 409]) {
+        const { context, scene, element } = game([status]);
+        context.endGame(scene, "Fall");
+        await settle();
+        assert.doesNotMatch(element("result-status").textContent, /XP earned/);
+        assert.equal(element("retry-result-button").hidden, true);
+    }
+});
+
+test("invalid result responses cannot award XP", async () => {
+    const { context, scene, element } = game([200, {
+        run_id: runId,
+        result: { score: 999, bananas_collected: 99, xp_awarded: 999 }
+    }]);
+    context.endGame(scene, "Fall");
+    await settle();
+    assert.doesNotMatch(element("result-status").textContent, /XP earned/);
+    assert.equal(element("retry-result-button").hidden, false);
+});
