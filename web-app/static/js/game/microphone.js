@@ -5,6 +5,8 @@ let volumeLevel = 0;
 let microphoneSensitivity = 50;
 let inputMethod = "voice";
 let currentVoiceState = "idle";
+let canSavePreferences = false;
+let preferenceSaveQueue = Promise.resolve();
 
 const micButton = document.getElementById("mic-button");
 const volumeDisplay = document.getElementById("volume");
@@ -14,6 +16,8 @@ const sensitivityDisplay = document.getElementById("sensitivity-value");
 
 const inputMethodSelect = document.getElementById("input-method");
 const controlInstructions = document.getElementById("control-instructions");
+
+const preferenceStatus = document.getElementById("preference-status");
 
 function applyInputMethod(method) {
     inputMethod = method;
@@ -39,10 +43,20 @@ function applyMicrophoneSensitivity(sensitivity) {
 inputMethodSelect.addEventListener("change", () => {
     applyInputMethod(inputMethodSelect.value);
     inputMethodSelect.blur();
+
+    savePlayerPreferences({
+        preferred_input_method: inputMethod
+    });
 });
 
 sensitivitySlider.addEventListener("input", () => {
     applyMicrophoneSensitivity(Number(sensitivitySlider.value));
+});
+
+sensitivitySlider.addEventListener("change", () => {
+    savePlayerPreferences({
+        microphone_sensitivity: microphoneSensitivity
+    });
 });
 
 function getVoiceThresholds() {
@@ -170,6 +184,8 @@ async function loadPlayerPreferences() {
         });
 
         if (response.status === 401) {
+            preferenceStatus.textContent =
+                "Guest mode - preferences are not saved.";
             return;
         }
 
@@ -194,12 +210,59 @@ async function loadPlayerPreferences() {
         applyMicrophoneSensitivity(
             settings.microphone_sensitivity
         );
+
+        canSavePreferences = true;
     } catch (error) {
         console.warn("Could not load preferences:", error.message);
+
+        preferenceStatus.textContent =
+            "Unable to load saved preferences. Changes are local.";
     } finally {
         inputMethodSelect.disabled = false;
         sensitivitySlider.disabled = inputMethod === "keyboard";
     }
+}
+
+function savePlayerPreferences(changes) {
+    if (!canSavePreferences) {
+        return;
+    }
+
+    preferenceSaveQueue = preferenceSaveQueue.then(async () => {
+        if (!canSavePreferences) {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/preferences", {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(changes)
+            });
+
+            if (response.status === 401) {
+                canSavePreferences = false;
+
+                preferenceStatus.textContent =
+                    "Session expired. Log in to save preferences.";
+
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to save player preferences.");
+            }
+
+            preferenceStatus.textContent = "";
+        } catch (error) {
+            console.warn("Could not save preferences:", error.message);
+
+            preferenceStatus.textContent =
+                "Unable to save preferences. Please try again.";
+        }
+    });
 }
 
 loadPlayerPreferences();
