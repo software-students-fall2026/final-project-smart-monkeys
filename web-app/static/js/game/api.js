@@ -49,3 +49,42 @@ async function requestGuestLevel() {
         level: level
     };
 }
+
+async function submitGameResult(runId, bananaIds) {
+    const response = await fetch(
+        `/api/runs/${encodeURIComponent(runId)}/result`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                banana_ids: bananaIds
+            })
+        }
+    );
+
+    if (!response.ok) {
+        const error = new Error("Unable to save game results.");
+        error.status = response.status;
+        throw error;
+    }
+
+    const data = await response.json();
+    const result = data.result;
+
+    if (
+        data.run_id !== runId ||
+        !result ||
+        !Number.isInteger(result.score) ||
+        result.score < 0 ||
+        !Number.isInteger(result.bananas_collected) ||
+        result.bananas_collected !== bananaIds.length ||
+        !Number.isInteger(result.xp_awarded) ||
+        result.xp_awarded < 0
+    ) {
+        throw new Error("Invalid game result response.");
+    }
+
+    return result;
+}
